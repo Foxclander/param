@@ -87,4 +87,11 @@ node workbench/server.mjs
 
 ## 说明
 
-本仓库是个人 fork。请向自己的 fork 推送，不要向原作者仓库推送或强制覆盖上游分支。
+本仓库是个人 fork。远端配置：
+
+```text
+origin   https://github.com/Foxclander/param.git          # 自己的 fork，可推送
+upstream https://github.com/parameciumzhang/param.git     # 原作者仓库，仅 fetch，push 已禁用
+```
+
+请向 `origin` 推送，不要向原作者仓库推送或强制覆盖上游分支。

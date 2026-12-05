@@ -276,6 +276,38 @@ async function orchestrate(
   process.on("SIGINT", onSigint);
   process.on("SIGTERM", onSigterm);
 
+  /**
+   * 图形工作台在 Windows 上无法向子进程投递真实 SIGINT，因此通过停止文件触发同一套
+   * 优雅停止流程（中止在途会话 → 逐题生成中断报告 → 导出历史）。未设置 PARAM_STOP_FILE
+   * 时完全不启用，保持 CLI 原有行为。
+   * 第二次停止请求（文件再次出现）会跳过报告，导出历史后立即退出。
+   */
+  const stopFile = process.env.PARAM_STOP_FILE?.trim();
+  let fileStopUsed = false;
+  const stopFileTimer = stopFile
+    ? setInterval(() => {
+        try {
+          if (!fs.existsSync(stopFile)) return;
+          fs.rmSync(stopFile, { force: true });
+          if (fileStopUsed) {
+            log("[orchestrator] 工作台再次请求停止：跳过中断报告，导出分题历史后退出");
+            onShutdown("SIGTERM");
+            return;
+          }
+          fileStopUsed = true;
+          // Windows 控制台 Ctrl+C 可能同时到达子进程与服务端；此时 SIGINT 已经触发停止，
+          // 服务端随后写入的停止文件不应被误判为“第二次停止”而跳过中断报告。
+          if (interrupted) {
+            log("[orchestrator] 已由 SIGINT/SIGTERM 停止，忽略重复的工作台停止文件");
+            return;
+          }
+          log("[orchestrator] 收到工作台停止请求：停止分发并中止全部在途会话");
+          onShutdown("SIGTERM");
+        } catch { /* 停止文件不可用时继续运行 */ }
+      }, 500)
+    : undefined;
+  stopFileTimer?.unref();
+
   const executeTask = async (taskId: number, slot: number, handle: RunHandle): Promise<void> => {
     const tag = `[worker-${slot} challenge=${handle.challengeId} task_id=${taskId}]`;
     let executionClient: Awaited<ReturnType<typeof acquireTaskExecutionLock>> = null;
@@ -607,6 +639,7 @@ async function orchestrate(
     return { reportFile: null, plannerRounds: totalPlannerRounds(), reason: "主循环意外结束", hasFailures: true };
   } finally {
     clearInterval(governanceStopTimer);
+    if (stopFileTimer) clearInterval(stopFileTimer);
     process.off("SIGINT", onSigint);
     process.off("SIGTERM", onSigterm);
   }

@@ -4,6 +4,8 @@
 
 param 分为 CTF 版和专业企业渗透版，当前仓库为 **CTF 版**。专业企业版详见文章末尾。
 
+> **[图形工作台](workbench/README.md)**：本 fork 额外提供可视化操作界面（赛题表单、题目附件、交付/停止/一键重启、实时状态与报告回显），框架本体保持兼容。
+
 ## 简介
 
 1. 多智能体编排架构。基于 pi-coding-agent SDK、TypeScript、Node.js 和 PostgreSQL。由固定脚本负责业唤醒和管理生命周期。

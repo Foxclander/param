@@ -122,9 +122,18 @@ export async function ensureKali(log: (s: string) => void): Promise<void> {
       Mounts?: Array<{ Source?: string; Destination?: string; RW?: boolean }>;
     }>)[0];
     if (!info) throw new Error(`无法读取 Kali 容器 ${name} 的配置`);
+    // 项目搬迁后用目录联接（junction）保留旧挂载路径时，字符串比较会误判；
+    // 先解析真实路径，再比较，兼容 junction / symlink 与大小写差异。
+    const canonicalPath = (value: string) => {
+      try {
+        return fs.realpathSync.native(value);
+      } catch {
+        return path.resolve(value);
+      }
+    };
     const samePath = (actual: string, expected: string) => {
-      const a = path.resolve(actual);
-      const b = path.resolve(expected);
+      const a = canonicalPath(actual);
+      const b = canonicalPath(expected);
       return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
     };
     if (info.Config?.Image !== config.kali.image) {

@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import fs from "node:fs";
 import path from "node:path";
+import { attachmentBlockFor } from "./attachments.js";
 import {
   pool,
   getGoal,
@@ -236,13 +237,19 @@ export async function publishChallengeBatch(
     for (const challenge of challenges) {
       const own = (challenge.customization ?? "").trim();
       const skipReason = challenge.skip_reason?.trim();
+      // 工作台附件清单按赛题名匹配；命中时把 Worker 可读路径追加进 asset，
+      // 不依赖 Manager 是否在 asset 中完整转写附件信息。
+      const asset = [
+        (challenge.asset ?? "").trim(),
+        skipReason ? "" : attachmentBlockFor(challenge.name.trim()),
+      ].filter(Boolean).join("\n\n");
       const inserted = await client.query<ChallengeRow>(
         `INSERT INTO challenge (name, asset, customization, goal, status, status_reason, prompt_ready_at)
          VALUES ($1,$2,$3,$4,$5,$6,NULL)
          RETURNING challenge_id, name, asset, customization, goal, status, status_reason, report_file, created_at, updated_at`,
         [
           challenge.name.trim(),
-          (challenge.asset ?? "").trim(),
+          asset,
           [common, own].filter(Boolean).join("\n"),
           (challenge.goal ?? "").trim(),
           skipReason ? "skipped" : "queued",
@@ -422,7 +429,11 @@ export async function resetRunState(): Promise<void> {
     client.release();
   }
   fs.mkdirSync(config.workspacesDir, { recursive: true });
+  // 图形工作台的题目附件固定在 workspaces/_attachments（Kali 容器内 /work/_attachments）。
+  // 全新运行会清空任务工作区，但附件必须保留，否则 Manager/Worker 无法继续读取。
+  const preservedWorkspaces = new Set(["_attachments"]);
   for (const entry of fs.readdirSync(config.workspacesDir)) {
+    if (preservedWorkspaces.has(entry)) continue;
     fs.rmSync(path.join(config.workspacesDir, entry), { recursive: true, force: true });
   }
   fs.rmSync(path.join(config.promptsGeneratedDir, "challenges"), { recursive: true, force: true });

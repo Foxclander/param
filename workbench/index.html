@@ -1,0 +1,2850 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Param · 分析工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#203b33;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}main{display:grid;grid-template-columns:235px 1fr;height:100dvh}aside{background:#153c33;color:#eef6e9;padding:30px 20px;overflow:auto}b.logo{font: bold 34px Georgia}aside h3{margin-top:40px;color:#afc6b9;font-size:13px}button{cursor:pointer;border:1px solid #ccd7cb;background:white;color:inherit;border-radius:8px;padding:10px 15px;font:inherit}aside button{width:100%;background:#285046;border-color:#426157;text-align:left;overflow-wrap:anywhere;margin:4px 0}article{display:flex;flex-direction:column;min-height:0;min-width:0}header{padding:18px 5%;border-bottom:1px solid #d8dfd6;display:flex;justify-content:space-between;align-items:center}small{color:#577766}section{flex:1;overflow:auto;padding:35px max(5%,calc((100% - 800px)/2))}h1{font-size:36px;letter-spacing:-1px;margin:12px 0}p{color:#5a7066}.msg,pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px 20px;background:white;border:1px solid #dde3d9;border-radius:12px;margin:12px 0}.user{background:#e6efe1}.msg strong{display:block;font-size:12px;color:#52745d;margin-bottom:5px}footer{padding:8px 5% 24px}form{display:flex;background:white;border:1px solid #bdcdbd;border-radius:12px;padding:8px;gap:8px}textarea{flex:1;min-width:0;resize:none;border:0;padding:10px;font:inherit}form button{background:#205340;color:white}button:disabled{opacity:.5}dialog{width:min(800px,94vw);max-height:85vh;border:0;border-radius:12px}pre{font:inherit}details{font-size:13px;margin-bottom:6px}summary{cursor:pointer}@media(max-width:650px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{padding:8px 16px;max-height:130px}aside h3{margin:5px 0}aside button{width:auto}b.logo{font-size:22px}}
+body{background:#f5f6f8;color:#252e3c}aside{background:#212834}aside button{background:#313b4a;border-color:#465264}header{background:white}section{padding:24px 4%}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid>*,#intro{background:white;border:1px solid #d9dee5;border-radius:10px;padding:15px}.grid label{font-weight:650}.grid input,.grid textarea,.grid select{font:inherit;display:block;width:100%;margin-top:8px;padding:8px;border:1px solid #c6ccd4;border-radius:6px}.result{grid-column:1/-1}.result button{margin-top:8px}#intro{margin-top:16px}#intro h2{margin:3px 0}form button,#save{background:#b64b28;color:white}.user{background:#fff0e9}#events{max-height:90px;overflow:auto}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+
+:root{color-scheme:dark;--surface:#101a2a;--line:#263858;--muted:#a1b2ce;--accent:#70f4df}
+body{background:#090f1b;color:#e6f0ff;font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif}
+aside{background:#0d1525;border-right:1px solid var(--line)}
+b.logo{color:var(--accent);font-family:"Segoe UI",sans-serif;letter-spacing:-.06em}
+aside h3,small,p{color:var(--muted)}
+header,footer{background:#0d1525;border-color:var(--line)}
+header small{color:var(--accent)}
+section{background:radial-gradient(ellipse at 78% 0%,#182e4b 0%,transparent 55%),#090f1b}
+.workspace{max-width:1120px;margin:auto}
+.hero{padding:8px 0 18px}
+.hero h1{font-size:clamp(26px,4vw,46px);line-height:1.15;margin:8px 0}
+.hero small,.phase small{font-family:Consolas,monospace;color:var(--accent);letter-spacing:.1em}
+.hero p{margin:6px 0}
+.panel,.grid>*,#intro,form,.msg,pre,dialog{background:var(--surface);border:1px solid var(--line);color:inherit}
+.panel{border-radius:12px;padding:16px;margin-bottom:16px}
+.panel h2{font-size:17px;margin:0 0 12px}
+.panel p{margin:8px 0 0}
+.timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.phase{border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.phase b{display:block;overflow-wrap:anywhere}
+.phase[data-state="active"]{border-color:var(--accent);box-shadow:inset 0 0 22px #70f4df20}
+.phase[data-state="done"]{background:#12312f}
+button,aside button{background:#172640;border-color:#344d74;color:#e6f0ff}
+button:hover,aside button:hover{background:#223a58}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+form button,#confirm{background:var(--accent);border-color:var(--accent);color:#0b2531;font-weight:700}
+#save{background:#172640;border-color:#344d74;color:#e6f0ff}
+.grid input,.grid select,.grid textarea,form textarea{background:#0b1424;color:#e6f0ff;border-color:#344d74}
+.user{background:#1b2e47}.msg strong{color:var(--accent)}
+#flag-state,#dest{display:block;margin-top:6px}
+#demo-state{min-height:1.6em}
+dialog::backdrop{background:#020710bf}
+@media(max-width:650px){.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}aside{max-height:105px}}
+
+[hidden]{display:none!important}
+#cases button[aria-current="true"]{border-color:var(--accent);color:var(--accent)}
+#new-form{display:grid;padding:14px}
+#new-form input,#new-form textarea{display:block;width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:#0b1424;color:inherit}
+#candidates button{display:block;max-width:100%;overflow-wrap:anywhere;margin:8px 0}
+
+.direction-picker{min-width:0;margin:0;padding:10px;border:1px solid var(--line);border-radius:8px}
+.direction-picker legend{padding:0 5px;font-weight:650}
+#new-directions{display:flex;flex-wrap:wrap;gap:8px}
+#new-form .direction-picker input{position:absolute;width:1px;height:1px;opacity:0}
+.direction-picker span{display:block;padding:6px 11px;border:1px solid #344d74;border-radius:8px;cursor:pointer}
+.direction-picker input:checked + span{color:#0b2531;background:var(--accent);border-color:var(--accent);font-weight:700}
+.direction-picker input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{padding:14px;background:linear-gradient(145deg,#15253b,#101a2a)}
+.metric strong{display:block;font-size:26px;color:var(--accent);font-variant-numeric:tabular-nums}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+td,th{padding:10px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:13px;white-space:nowrap}
+td:first-child button{padding:4px 8px;text-align:left}
+.dashboard-bottom .panel{margin-bottom:0}
+#system-items{padding-left:20px}
+@media(max-width:770px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.logo span{color:#b2f28a}
+#main-nav button{background:transparent;border-color:transparent}
+#main-nav button[aria-current="page"]{background:#182d45;color:var(--accent);border-color:#2e5670}
+#main-nav button:hover{background:#182640}
+#sidebar-toggle{padding:5px 10px}
+.top-left{display:flex;align-items:center;gap:12px}
+main.sidebar-hidden{grid-template-columns:1fr}
+main.sidebar-hidden aside{display:none}
+#detail-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+#detail-nav button[aria-current="true"]{border-color:var(--accent);color:var(--accent)}
+#task-filter{padding:9px;border:1px solid var(--line);border-radius:8px;background:#0b1424;color:inherit;font:inherit;max-width:100%;margin-bottom:10px}
+#report-library button{display:block;width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere}
+@media(max-width:650px){main.sidebar-hidden{grid-template-rows:1fr}aside{max-height:165px}}
+
+#flag-alert{border:2px solid var(--accent);box-shadow:0 0 38px #70f4df55;padding:20px}
+#flag-alert h2{color:var(--accent)}
+#flag-alert code,#live-flags code{color:#b3fae8;overflow-wrap:anywhere}
+#live-flags p,#flag-alert-items p{margin:7px 0}
+
+main{grid-template-columns:202px minmax(0,1fr)}
+aside{padding:18px 12px;scrollbar-width:thin}
+aside h3{margin:21px 0 6px}
+aside button{padding:7px 10px;margin:2px 0}
+header{padding:10px 3%}
+#feed{padding:19px 3%;scrollbar-width:thin}
+.hero{padding:0 0 14px}
+.hero h1{font-size:clamp(25px,3.5vw,37px)}
+.metric{padding:12px}
+.contest-group{margin:7px 0;padding:6px 0 6px 5px}
+.contest-group summary{font-weight:650;overflow-wrap:anywhere;padding:4px}
+.contest-children{margin-left:5px;border-left:1px solid var(--line);padding:3px 0 0 7px}
+.contest-children .case-add{color:var(--accent);background:transparent}
+#contest-stats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px;color:var(--muted)}
+#contest-stats span{border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+#api-form,#contest-form{display:grid;gap:10px;padding:14px}
+#api-form h2,#contest-form h2,#new-form h2{margin:0}
+#api-form input,#contest-form input,.writeup-select select{display:block;width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:#0b1424;color:inherit}
+.writeup-body{padding:12px 0;color:#d5e1f3;overflow-wrap:anywhere}
+.writeup-body p,.writeup-body h3,.writeup-body h4{white-space:pre-wrap}
+.writeup-body pre{overflow:auto;max-height:340px}
+.review{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+@media(max-width:650px){main{grid-template-columns:1fr}}
+
+body{font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+.hero h1{font-family:"STZhongsong","SimSun",serif;font-weight:600;letter-spacing:.04em}
+.panel{border-radius:7px}.metric{text-align:left}
+#system-page-items{list-style:none;padding:0}
+#system-page-items li{display:block;border-bottom:1px solid var(--line);padding:11px 4px}
+.chart-row{display:grid;grid-template-columns:minmax(90px,1fr) 2fr;gap:16px;align-items:center;padding:6px 0}
+.progress-box{display:grid;gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
+progress{width:100%;min-width:60px;height:8px;accent-color:#71e4c4}
+#live-flags button{display:grid;gap:4px;width:100%;text-align:left;margin-top:5px;overflow-wrap:anywhere}
+.flag-feed-labels{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px}
+.flag-feed-group{font:500 .72rem/1.5 "Microsoft YaHei UI",sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.flag-feed-name{font-weight:700;color:#e6f0ff}
+#live-flags .flag-feed-value{font:500 .85em/1.5 Consolas,monospace}
+#flag-search,#flag-scope{padding:8px;background:#101c2d;color:inherit;border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
+.selectable{cursor:pointer}.selectable:hover{background:#1a2b3f}
+#flag-rows td{overflow-wrap:anywhere}
+#all-flags{padding:0;background:transparent;border:0;font-weight:650}
+
+#overview>.hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+#review-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px}
+#review-facts dd{margin:0;overflow-wrap:anywhere}
+#review-facts dt{color:var(--muted)}
+.copy-flag{max-width:100%;overflow-wrap:anywhere;text-align:left;font-family:monospace;color:var(--accent)}
+
+#organize-dialog{max-width:420px;padding:18px}
+#organize-dialog label{display:block;margin:12px 0}
+#organize-dialog input,#organize-dialog select{display:block;width:100%;font:inherit;color:inherit;background:#0b1424;border:1px solid var(--line);border-radius:6px;padding:8px}
+.organize-actions{display:flex;flex-wrap:wrap;gap:6px}
+#organize-remove{color:#ffc3b8}
+
+.flag-feed-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.flag-feed-heading h2{margin:0}
+#live-flags{margin-top:10px}
+.flag-feed[data-unread="true"]{border-color:#ffc46c;border-inline-start:5px solid #ffc46c;background:#2b2119;box-shadow:0 0 18px #ffc46c30}
+.flag-feed[data-unread="true"] #all-flags,#flag-unread{color:#ffe0ae}
+#flag-unread{font-weight:650;overflow-wrap:anywhere;white-space:pre-wrap}
+#flag-review-alerts{background:#ffc46c;border-color:#ffc46c;color:#241a0e;font-weight:700}
+
+#estimate-dialog{max-width:460px;padding:16px}
+#estimate-form{display:grid;gap:10px}
+#estimate-form h2,#estimate-form p{margin:0}
+#estimate-form input,#estimate-form textarea{display:block;width:100%;accent-color:var(--accent)}
+#estimate-form textarea{background:#0b1424;color:inherit;border:1px solid var(--line);border-radius:6px}
+.estimate-cell{width:100%;min-width:100px;padding:6px 8px;text-align:left}
+.estimate-cell small{display:block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#review-case{max-width:100%;margin:0 0 8px 6px;padding:7px;color:inherit;background:#101c2d;border:1px solid var(--line);border-radius:6px}
+.review-shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 10px}
+#review-thread{max-height:320px;overflow:auto;overscroll-behavior:contain}
+#review-form{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+#review-form textarea{flex:1;min-width:0;color:inherit;background:#0b1424;border:1px solid var(--line);border-radius:6px;padding:8px}
+
+/* Param 实时运行 */
+.run-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.run-head h2{margin:0}
+.run-badge{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);white-space:nowrap}
+.run-badge.active{color:#0b2531;background:var(--accent);border-color:var(--accent);font-weight:700}
+.run-badge.done{color:#b2f28a;border-color:#4a7a52}
+.run-badge.fail{color:#ffb4a8;border-color:#7a4840}
+.run-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.run-actions button{padding:8px 12px}
+.run-meta{font-size:13px;overflow-wrap:anywhere}
+.run-cards{display:grid;gap:10px}
+.run-card{border:1px solid var(--line);border-radius:8px;padding:12px;background:#0d1929}
+.run-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.run-card h3{margin:0;font-size:15px;overflow-wrap:anywhere}
+.run-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:13px;margin:8px 0}
+.run-kv dt{color:var(--muted)}
+.run-kv dd{margin:0;overflow-wrap:anywhere}
+.run-evidence{max-height:220px;overflow:auto;border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.run-evidence p{margin:4px 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.run-evidence code{color:#b3fae8;overflow-wrap:anywhere}
+.run-tasks{list-style:none;padding:0;margin:8px 0 0;font-size:13px}
+.run-tasks li{border-bottom:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+.run-tasks .done{color:#b2f28a}
+.run-log{max-height:260px;overflow:auto;font:12px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#070d17;border:1px solid var(--line);border-radius:8px;padding:10px;margin:0}
+.run-candidate{display:inline-block;margin:3px 4px 3px 0}
+.run-empty{color:var(--muted)}
+#run-log-dialog{max-width:min(1000px,94vw)}
+#run-log-dialog pre{max-height:70vh;overflow:auto;font:12px/1.5 Consolas,monospace}
+.run-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:5px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+#case-run .run-kv{margin:6px 0}
+#case-run-tasks{font-size:13px}
+@media(max-width:650px){.run-actions button{flex:1 1 45%}}
+
+.native-layout{display:grid;grid-template-columns:minmax(145px,26%) minmax(0,1fr);padding:0;overflow:hidden}
+.native-layout .native-sidebar{max-height:none;padding:13px;background:#101a2b}
+.native-sidebar input,#native-kind{width:100%;background:#0b1424;color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px}
+.native-sidebar button[aria-current="true"]{border-color:var(--accent);color:var(--accent)}
+.native-thread{padding:13px;min-width:0}
+.native-thread label{display:block;max-width:180px}
+.native-toolbar{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.native-toolbar h2{margin:0}
+#native-events{list-style:none;margin:12px 0 0;padding:4px 0;max-height:420px;overflow:auto;scrollbar-gutter:stable}
+#native-events li{display:grid;grid-template-columns:minmax(110px,1fr) max-content minmax(0,2fr);align-items:baseline;column-gap:12px;padding:5px 10px;overflow-wrap:anywhere}
+#native-events li+li{border-top:1px solid #26334b55}
+#native-events time{font-variant-numeric:tabular-nums}
+#native-events strong{font-size:.85em;color:var(--accent)}
+#native-events p{margin:0;white-space:pre-wrap}
+@media(max-width:800px){
+  #native-events li{grid-template-columns:minmax(0,1fr) max-content;gap:2px 8px}
+  #native-events p{grid-column:1/-1}
+}
+.writeup-actions{margin-bottom:10px}
+#writeup-markdown{display:block;width:100%;margin:8px 0;padding:8px;color:inherit;background:#0b1424;border:1px solid var(--line);border-radius:6px}
+@media(max-width:670px){.native-layout{grid-template-columns:1fr}.native-layout .native-sidebar{max-height:210px}}
+#case-attachments{list-style:none;padding:0;margin:0 0 10px}
+#case-attachments li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line)}
+#case-attachments li>button:first-child{flex:1 1 auto;text-align:left;overflow-wrap:anywhere;padding:5px 9px}
+#case-attachments .attachment-remove{padding:5px 9px;color:#ffb4a2;border-color:#7a3b31}
+.attachment-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.launch-error{color:#ff9b85!important;font-weight:650}
+.danger{color:#ffb4a2;border-color:#7a3b31}
+</style><main>
+<aside id="sidebar">
+  <b class="logo">param<span>.</span></b>
+  <h3>工作台</h3>
+  <nav id="main-nav" aria-label="主导航">
+    <button id="overview-link" data-page="overview">▦　总览</button>
+    <button data-page="run-page">▷　运行</button>
+    <button data-page="task-page">▤　赛题</button>
+    <button data-page="chat-page">◫　会话</button>
+    <button data-page="flag-page">◇　Flag 发现</button>
+    <button data-page="report-page">≡　报告</button>
+    <button data-page="tools-page">⌘　工具记录</button>
+    <h3>系统</h3>
+    <button data-page="system-page">◉　运行状态</button>
+  </nav>
+  <h3>我的赛事</h3>
+  <button id="new-contest">＋ 新建赛事</button>
+  <nav id="cases" aria-label="赛题列表"></nav>
+<button id="restore-cases" hidden>↶ 恢复最近移除的赛题</button>
+</aside>
+<article><header><div class="top-left"><button id="sidebar-toggle" aria-label="展开或折叠侧栏" aria-expanded="true">☰</button><b id="page-title">总览</b></div><small>● 本机工作台</small></header>
+<section id="feed"><div class="workspace">
+<div id="overview">
+  <div class="hero"><h1>赛事总览</h1></div>
+  <div class="metrics">
+    <button class="panel metric" id="ongoing-link"><small>正在进行赛事</small><strong id="case-total">0</strong></button>
+    <section class="panel metric"><small>确认 Flag 数量</small><strong id="flag-total">0</strong></section>
+    <section class="panel metric"><small>已计量对话 Token</small><strong id="token-total">—</strong></section>
+    <section class="panel metric"><small>进行中的问答</small><strong id="active-total">0</strong></section>
+  </div>
+  <div class="panel flag-feed" id="flag-feed-panel">
+  <div class="flag-feed-heading"><h2><button id="all-flags">Flag 动态 ↗</button></h2>
+    <button id="flag-review-alerts" hidden>查看未读</button>
+  </div>
+  <p id="flag-unread" role="status" hidden></p>
+  <div id="live-flags">暂无 Flag</div>
+</div>
+<div class="panel" id="overview-review">
+  <h2>赛题协调会话</h2>
+  <label for="review-case">赛题</label>
+  <select id="review-case"></select>
+  <p id="review-empty" hidden>添加赛题后可开始复核。</p>
+  <div id="review-chat" hidden>
+    <div class="review-shortcuts">
+      <button type="button" data-review="根据现有记录概括当前进度和待核实事项。">核对进度</button>
+      <button type="button" data-review="对照题面和已选方向，指出现有记录里可能偏离目标的地方。">检查方向</button>
+      <button type="button" data-review="根据已有记录，判断登录状态是否有明确证据。证据不足时标记为待人工确认。">核对登录状态</button>
+    </div>
+    <div id="review-thread" aria-label="会话记录" tabindex="0"></div>
+    <form id="review-form"><textarea id="review-input" aria-label="复核消息" rows="2" placeholder="输入进度或方向的复核要求" required></textarea><button id="review-send">发送</button></form>
+    <small id="review-feedback" role="status"></small>
+  </div>
+</div>
+<div class="panel"><h2>赛事完成分布</h2><div id="event-chart"></div></div>
+<div class="panel"><h2>赛事进度</h2><div id="contest-stats"></div><div class="table-wrap"><table>
+    <thead><tr><th>赛题</th><th>方向</th><th>解答情况</th><th>实时活动</th><th>对话 Token</th><th>报告中的任务进度</th></tr></thead>
+    <tbody id="overview-rows"></tbody>
+  </table></div><p id="empty-overview">暂无赛题。先创建赛事，再添加题目。</p></div>
+  <div class="grid dashboard-bottom">
+    <div class="panel"><h2>模型与工具</h2><button id="overview-api">API 设置</button></div>
+    <div class="panel"><h2>系统状态</h2><ul id="system-items" aria-live="polite"><li>正在检查本机服务</li></ul><small>总览每 15 秒检查一次。</small></div>
+  </div>
+</div>
+<div id="run-page" hidden>
+  <div class="hero"><h1>Param 运行控制台</h1><p>网页填写的靶场位置、方向、题面与提示会组成赛事输入交给 Manager；Planner 规划任务，Worker 在 Kali 中执行。状态、任务与 Flag 候选实时回传。</p></div>
+  <div class="panel">
+    <div class="run-head"><h2>运行状态</h2><span id="run-badge" class="run-badge">未启动</span></div>
+    <p id="run-meta" class="run-meta">尚未启动。请在赛题详情的「Param 实时运行」面板交付赛题。</p>
+    <div class="run-actions">
+      <button id="run-refresh">刷新状态</button>
+      <button id="run-stop" hidden>■ 停止运行</button>
+      <button id="run-log-open">查看完整日志</button>
+      <button id="run-go-cases">前往赛题列表</button>
+    </div>
+    <small id="run-feedback" role="status"></small>
+  </div>
+  <div class="panel"><h2>赛题与实时进度</h2><div id="run-challenges" class="run-cards"></div><p id="run-empty" class="run-empty">暂无运行中的赛题。</p></div>
+  <div class="panel"><h2>实时发现</h2><div id="run-findings" class="run-empty">暂无。</div></div>
+  <div class="panel"><h2>运行日志（末尾）</h2><pre id="run-log-preview" class="run-log">暂无日志。</pre></div>
+</div>
+<div id="task-page" hidden>
+  <div class="hero"><h1>赛题</h1></div>
+  <div class="panel">
+    <div id="ongoing-list" hidden></div><label for="task-filter">搜索赛题名称或方向</label>
+    <input id="task-filter" type="search" placeholder="输入关键词">
+    <button id="task-create">＋ 新建赛题</button>
+<button id="task-wipe" class="danger">清空所有赛题</button>
+    <div class="table-wrap"><table><thead><tr><th>赛题</th><th>方向</th><th>Flag 状态</th><th>预估进度</th><th>对话 Token</th></tr></thead><tbody id="task-rows"></tbody></table></div>
+    <p id="task-empty"></p><small id="estimate-help" hidden>进度仅供参考。点击进度条可记录突破并调整预估。</small>
+  </div>
+</div>
+<div id="chat-page" hidden>
+  <div class="hero"><h1>会话</h1><p>按赛题查看历史问答，或继续向学习助手提问。</p></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>赛题</th><th>已完成问答</th><th>已计量 Token</th><th>最近活动</th></tr></thead><tbody id="chat-rows"></tbody></table></div><p id="chat-empty">暂无赛题会话。</p></div>
+<div class="panel native-layout">
+  <aside class="native-sidebar">
+    <h2>运行会话</h2>
+    <label>搜索赛题<input id="native-filter" type="search"></label>
+    <div id="native-session-list" aria-label="运行赛题"></div>
+    <select id="native-session" hidden></select>
+  </aside>
+  <div class="native-thread">
+    <div class="native-toolbar"><h2 id="native-title">选择会话</h2><button id="native-refresh">刷新记录</button></div>
+    <label>事件类型 <select id="native-kind"><option value="">全部</option><option value="工具">工具</option><option value="模型">模型</option></select></label>
+    <p id="native-status" role="status"></p>
+    <ol id="native-events" aria-label="会话时间线"></ol>
+  </div>
+</div>
+</div>
+<div id="flag-page" hidden>
+  <div class="hero"><h1>Flag 发现</h1><p>选手确认状态由本机记录。赛事结果以比赛平台为准。</p></div>
+  <div class="panel"><input id="flag-search" type="search" aria-label="搜索题名、赛事或 Flag" placeholder="搜索题名、赛事或 Flag">
+<select id="flag-scope" aria-label="Flag 状态"><option value="all">全部状态</option><option value="found">已发现</option><option value="waiting">待发现</option><option value="running">进行中（Param）</option></select>
+<div class="table-wrap"><table><thead><tr><th>赛题</th><th>Flag</th><th>证据</th><th>任务参考进度</th></tr></thead><tbody id="flag-rows"></tbody></table></div><small id="flag-copy-status" role="status"></small><p id="flag-empty">暂无赛题。</p></div>
+</div>
+<div id="report-page" hidden>
+  <div class="hero"><h1>本地报告</h1><p>点击报告名查看正文。可在赛题详情里把报告关联到该题。</p></div>
+  <div class="panel" id="report-library">正在读取报告…</div>
+</div>
+<div id="tools-page" hidden>
+  <div class="hero"><h1>工具记录</h1><button id="tools-api">API 设置</button><p>此处记录工作台成功读取报告的操作。报告包含任务状态，未提供逐次 Worker 工具调用或用量。</p></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>时间</th><th>操作</th><th>报告</th><th>结果</th></tr></thead><tbody id="tool-rows"></tbody></table></div><p id="tools-empty">本浏览器暂无报告读取记录。</p></div>
+</div>
+<div id="system-page" hidden>
+  <div class="hero"><h1>运行状态</h1></div>
+  <div class="panel"><h2>本地环境</h2><ul id="system-page-items" aria-live="polite"><li>正在检查本机服务</li></ul><button id="check-now">立即刷新</button></div>
+</div>
+<div id="api-page" hidden>
+  <div class="hero"><h1>API 设置</h1></div>
+  <form id="api-form" class="panel">
+    <small id="api-source"></small>
+    <label>API 接入口<input name="baseURL" type="url" placeholder="https://api.example.com/v1" required></label>
+    <label>模型 ID<input name="model" required></label>
+    <label>API 密钥<input name="apiKey" type="password" autocomplete="off" placeholder="切换地址时填写新密钥"></label>
+    <div><button>应用到工作台</button> <button type="button" id="api-reset">恢复 Param 配置</button></div>
+    <small id="api-feedback" role="status"></small>
+  </form>
+  <div class="panel">
+    <h2>Param 角色配置</h2><small>只读。上方的密钥设置会从下一次工作台复核请求开始生效。</small>
+    <div class="table-wrap"><table><thead><tr><th>角色</th><th>API 主机</th><th>模型</th><th>密钥来源</th></tr></thead><tbody id="api-roles"></tbody></table></div>
+  </div>
+</div>
+<div id="detail-view" hidden><div class="hero">
+<h1 id="case-name">赛题控制台</h1>
+<p id="guide">新建赛题后，可以请助手解释题面，或选择已有报告查看 Flag。</p></div><nav id="detail-nav" aria-label="赛题详情">
+<button data-detail="case-detail">赛题资料</button>
+<button data-detail="case-chat">会话</button>
+<button data-detail="case-results">Writeup</button>
+</nav>
+<div id="case-detail" hidden>
+<div class="panel"><h2>编排流程 · 演示</h2>
+<div class="timeline" id="timeline">
+<div class="phase"><small>MANAGER</small><b>登记赛题</b></div>
+<div class="phase"><small>PLANNER</small><b>规划任务</b></div>
+<div class="phase"><small>WORKER</small><b>回收结果</b></div>
+<div class="phase"><small>FLAG REVIEW</small><b>选手确认</b></div>
+</div>
+<button id="demo">播放演示</button>
+<p id="demo-state" role="status">演示使用模拟事件。</p></div>
+<div class="grid"><label class="result">赛题名称<input id="edit-name" maxlength="100"></label><label class="result">题面<textarea id="description" rows="3" placeholder="把比赛给出的题目描述粘贴到这里"></textarea></label><label>靶场位置<input id="target" placeholder="URL、主机地址或附件路径"></label><label>赛题方向<select id="direction"><option>待判断</option><option>Web</option><option>Crypto</option><option>Reverse</option><option>Pwn</option><option>Forensics</option><option>Misc</option><option>AI / ML</option></select></label><label>Flag 形式<input id="format" placeholder="例如 flag{…}"></label><label>提示信息<textarea id="hint" rows="2" placeholder="题面线索或主办方提示"></textarea></label><div class="panel result"><h2>赛题附件</h2><ul id="case-attachments"></ul><small id="case-attachment-status" role="status"></small><div class="attachment-actions"><button id="case-attachment-upload" type="button">＋ 上传附件</button><input id="case-attachment-input" type="file" multiple hidden></div></div></div>
+<div class="panel" id="case-run">
+<div class="run-head"><h2>Param 实时运行</h2><span id="case-run-badge" class="run-badge">未启动</span></div>
+<p id="case-run-status" class="run-meta">尚未交付。填写上方资料后，点击下方按钮把本题交给 Manager。</p>
+<div class="run-actions">
+<button id="launch-case">▶ 交付本题给 Param</button>
+<button id="launch-contest">▶ 交付本赛事全部待解赛题</button>
+<button id="restart-param">⟳ 一键重启 Param</button>
+<button id="case-stop" hidden>■ 停止</button>
+<button id="case-run-page">打开运行控制台</button>
+</div>
+<small id="launch-feedback" role="status"></small>
+<div id="case-run-tasks"></div>
+</div></div><div id="case-results" class="panel" hidden><h2>赛题 Writeup</h2>
+<div class="writeup-actions"><button id="generate-writeup">生成 Writeup</button></div>
+<details id="writeup-draft" hidden><summary>生成的 Writeup 草稿</summary>
+<textarea id="writeup-markdown" rows="12" aria-label="Writeup 草稿 Markdown"></textarea>
+<button id="download-writeup">下载 Markdown</button></details>
+<label class="writeup-select">选择报告<select id="report-list"><option value="">暂不关联报告</option></select></label>
+<div id="writeup-body" class="writeup-body" aria-label="Writeup 正文"></div>
+<button id="open-report" disabled>展开阅读</button>
+<details class="review"><summary>Flag 复核与导出</summary>
+<div id="candidates" role="status"></div><details><summary>手动补录 Flag</summary><label>Flag 候选<input id="flag" placeholder="粘贴你从报告或赛事平台取得的候选值"></label></details>
+<small id="flag-state" role="status"></small>
+<button id="reject-flag" type="button" disabled>标记所选 Flag 为错误</button>
+<button id="retry-evidence" type="button">重新核对已有记录</button>
+<p id="retry-evidence-status" role="status"></p>
+<details id="rejected-flags" hidden><summary>已排除的 Flag</summary><ul id="rejected-flag-list"></ul></details>
+<button id="confirm">标记为选手已确认</button>
+<button id="save" disabled>选择输出位置并保存</button>
+<small id="dest" role="status">等待选择文件</small></details></div><div id="case-chat" hidden><div id="intro">
+<h2>进度与方向核对</h2>
+<dl id="review-facts"></dl>
+<button id="sample">核对当前方向和进度</button>
+</div><h3>本地会话记录</h3><div id="messages"></div></div></div></div></section><footer hidden><details><summary id="status">活动记录 · 就绪</summary><div id="events"></div></details><form><textarea rows="2" aria-label="消息" placeholder="输入进度或方向的复核要求，Ctrl + Enter 发送"></textarea><button id="send">发送 ↑</button></form></footer></article></main><dialog id="estimate-dialog" aria-labelledby="estimate-title">
+<form id="estimate-form">
+<h2 id="estimate-title">调整预估进度</h2>
+<p id="estimate-auto"></p>
+<label>预估 <output id="estimate-value"></output>
+<input id="estimate-slider" type="range" min="0" max="99" step="1"></label>
+<label>调整依据
+<textarea id="estimate-note" rows="3" maxlength="300" required placeholder="记录新的证据、实质突破或阻塞"></textarea></label>
+<div class="organize-actions"><button type="submit">保存预估</button>
+<button type="button" id="estimate-reset">使用自动估算</button>
+<button type="button" id="estimate-cancel">取消</button></div>
+</form></dialog><dialog id="organize-dialog">
+<h2 id="organize-title"></h2>
+<label id="organize-name-field">赛事名称<input id="organize-name" maxlength="100"></label>
+<label>移动到<select id="organize-destination"></select></label>
+<div class="organize-actions">
+<button id="organize-rename">重命名</button>
+<button id="organize-move">移动</button>
+<button id="organize-remove">移除</button>
+<button id="organize-cancel">关闭</button>
+</div>
+<small id="organize-note" role="status"></small>
+</dialog><dialog id="contest-dialog"><form id="contest-form">
+<h2>新建赛事</h2><label>赛事名称<input name="name" maxlength="100" required></label>
+<div><button type="button" id="contest-cancel">取消</button> <button>创建赛事</button></div>
+</form></dialog><dialog id="new-dialog"><form id="new-form">
+<h2 id="new-case-heading">添加赛题</h2>
+<label>赛题名称<input name="name" maxlength="100" required></label>
+<label>靶场位置<input name="target" placeholder="靶场地址或本地附件路径"></label>
+<label>题面（可后补）<textarea name="description" rows="4"></textarea></label>
+<label>上传附件<input id="new-attachments" type="file" multiple></label>
+<small>可选择多个文件；附件会保存到本机 Param 工作区（workspaces/_attachments），交付后 Manager/Worker 可直接读取。</small>
+<small id="new-attachment-status" role="status"></small>
+<fieldset class="direction-picker">
+  <legend>赛题方向</legend>
+  <div id="new-directions"></div>
+</fieldset>
+<div><button type="button" id="cancel-case">取消</button><button>创建赛题</button></div>
+</form></dialog><dialog id="report-dialog"><button id="close">关闭报告</button><h2></h2><pre></pre></dialog><dialog id="run-log-dialog"><button id="run-log-close">关闭日志</button><h2>Param 运行日志</h2><pre></pre></dialog><dialog id="flag-alert" aria-labelledby="flag-alert-title">
+<h2 id="flag-alert-title">发现新 Flag 候选</h2>
+<div id="flag-alert-items"></div>
+<button id="ack-flags">确认已读</button>
+</dialog><script>
+/* 一次性彻底清空：访问 /?wipe=1 时清除本浏览器所有 param.* 存储、IndexedDB 附件，
+   并调用服务端清空赛题镜像与附件目录，然后回到正常页面。 */
+if (new URLSearchParams(location.search).get('wipe') === '1') {
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index)
+      if (key && key.startsWith('param.')) localStorage.removeItem(key)
+    }
+    sessionStorage.clear()
+  } catch {}
+  try { indexedDB.deleteDatabase('param-attachments') } catch {}
+  const finish = () => location.replace('/')
+  fetch('/api/cases/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)})
+    .catch(()=>{}).finally(finish)
+  setTimeout(finish,6000)
+}
+</script><script>
+const $ = selector => document.querySelector(selector)
+const chatForm = $('footer form')
+const input = $('footer textarea')
+const fields = ['description','target','direction','format','hint','flag']
+const reportList = $('#report-list')
+const storeKey = 'param.cases.v1'
+const cases = JSON.parse(localStorage.getItem(storeKey) || '[]')
+const contests = JSON.parse(localStorage.getItem('param.contests.v1') || '[]')
+const defaultContest = {id:'inbox',name:'未分组赛事'}
+const expandedContests = new Set()
+let draftContest = null
+const contestFor = item => contests.find(contest => contest.id === item.contestId) || defaultContest
+function contestGroups() {
+  return cases.some(item => contestFor(item) === defaultContest) ? [...contests,defaultContest] : contests
+}
+let active = null
+let reportRequest = 0
+let reportText = ''
+let liveState = null
+let liveKey = ''
+let liveBusy = false
+let launchBusy = false
+let restartBusy = false
+const persist = () => localStorage.setItem(storeKey, JSON.stringify(cases))
+const controls = [...fields.map(id => $('#'+id)), reportList]
+const chatBusy = () => $('#send').disabled
+const phases = [...document.querySelectorAll('.phase')]
+
+function renderCases() {
+  const nav = $('#cases')
+  nav.replaceChildren()
+  for (const contest of contestGroups()) {
+    const group = document.createElement('details')
+    group.className = 'contest-group'
+    group.open = expandedContests.has(contest.id)
+    group.ontoggle = () => {
+      if (group.open) expandedContests.add(contest.id)
+      else expandedContests.delete(contest.id)
+    }
+    const name = document.createElement('summary')
+    name.textContent = contest.name
+    name.oncontextmenu = event => openOrganizer(event,contest)
+    const children = document.createElement('div')
+    children.className = 'contest-children'
+    const add = document.createElement('button')
+    add.className = 'case-add'
+    add.textContent = '＋ 添加题目'
+    add.onclick = () => openNewCase(contest)
+    children.append(add)
+    for (const item of cases.filter(item => contestFor(item).id === contest.id)) {
+      const button = document.createElement('button')
+      button.textContent = item.name
+      button.setAttribute('aria-current',String(item === active))
+      button.onclick = () => selectCase(item)
+      button.oncontextmenu = event => openOrganizer(event,contest,item)
+      children.append(button)
+    }
+    group.append(name,children)
+    nav.append(group)
+  }
+}
+
+const removedCasesKey = 'param.removedCases.v1'
+let organizer = null
+
+function updateRestoreButton() {
+  $('#restore-cases').hidden = !localStorage.getItem(removedCasesKey)
+}
+
+function openOrganizer(event,contest,item=null) {
+  event.preventDefault()
+  const members = item ? [item] : cases.filter(entry => contestFor(entry).id === contest.id)
+  organizer = {contest,item,members,removeArmed:false}
+  $('#organize-title').textContent = item?.name || contest.name
+  $('#organize-name-field').hidden = $('#organize-rename').hidden = Boolean(item) || contest === defaultContest
+  $('#organize-name').value = contest.name
+  $('#organize-note').textContent = ''
+  $('#organize-remove').textContent = item ? '移除赛题' : contest === defaultContest ? '移除组内赛题' : '解散赛事'
+  const destination = $('#organize-destination')
+  destination.replaceChildren()
+  for (const option of [...contests,defaultContest].filter(group=>group.id!==contest.id)) {
+    destination.add(new Option(option.name,option.id))
+  }
+  const canMove = Boolean(destination.options.length && members.length)
+  destination.disabled = $('#organize-move').disabled = !canMove
+  $('#organize-dialog').showModal()
+}
+
+function finishOrganizer() {
+  if ($('#organize-dialog').open) $('#organize-dialog').close()
+  organizer = null
+  renderCases()
+  renderOverview()
+  if (['task-page','flag-page','chat-page'].includes(currentPage)) renderLists()
+  if (active && currentPage === 'detail-view') {
+    $('#guide').textContent = contestFor(active).name+' / '+active.name
+    renderCaseRun()
+  }
+  updateRestoreButton()
+}
+
+$('#organize-cancel').onclick = () => $('#organize-dialog').close()
+$('#organize-rename').onclick = () => {
+  const name = $('#organize-name').value.trim()
+  if (!name || !organizer || organizer.contest === defaultContest) return
+  organizer.contest.name = name
+  localStorage.setItem('param.contests.v1',JSON.stringify(contests))
+  finishOrganizer()
+}
+$('#organize-move').onclick = () => {
+  const id = $('#organize-destination').value
+  if (!organizer || !id || id === organizer.contest.id) return
+  for (const item of organizer.members) item.contestId = id
+  expandedContests.add(id)
+  persist()
+  finishOrganizer()
+}
+$('#organize-remove').onclick = () => {
+  if (!organizer || chatBusy()) return
+  const {contest,item,members,removeArmed} = organizer
+  if (!removeArmed) {
+    organizer.removeArmed = true
+    $('#organize-remove').textContent = '确认'
+    $('#organize-note').textContent = item || contest === defaultContest
+      ? '移除 '+members.length+' 道赛题。可从侧栏恢复，报告文件会保留。'
+      : '解散赛事，并把组内赛题移至「未分组赛事」。'
+    return
+  }
+  if (!item && contest !== defaultContest) {
+    for (const member of members) member.contestId = defaultContest.id
+    persist()
+    contests.splice(contests.indexOf(contest),1)
+    localStorage.setItem('param.contests.v1',JSON.stringify(contests))
+    expandedContests.add(defaultContest.id)
+  } else {
+    const archive = JSON.parse(localStorage.getItem(removedCasesKey) || '[]')
+    localStorage.setItem(removedCasesKey,JSON.stringify([...archive,members]))
+    for (const member of members) cases.splice(cases.indexOf(member),1)
+    persist()
+    if (members.includes(active)) {
+      active = null
+      localStorage.removeItem('param.activeCase')
+      if (currentPage === 'detail-view') showPage('task-page')
+    }
+  }
+  finishOrganizer()
+}
+$('#restore-cases').onclick = () => {
+  const archive = JSON.parse(localStorage.getItem(removedCasesKey) || '[]')
+  for (const item of archive.pop() || []) {
+    if (!cases.some(entry=>entry.id===item.id)) cases.push(item)
+    expandedContests.add(contestFor(item).id)
+  }
+  persist()
+  if (archive.length) localStorage.setItem(removedCasesKey,JSON.stringify(archive))
+  else localStorage.removeItem(removedCasesKey)
+  finishOrganizer()
+}
+updateRestoreButton()
+
+function clearLocalWorkbenchData() {
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index)
+      if (key && key.startsWith('param.')) localStorage.removeItem(key)
+    }
+    sessionStorage.clear()
+  } catch {}
+  try { indexedDB.deleteDatabase('param-attachments') } catch {}
+  cases.length = 0
+  contests.length = 0
+  active = null
+  organizer = null
+  draftContest = null
+  expandedContests.clear()
+  attachmentSyncState.clear()
+  announced.clear()
+  reportText = ''
+  updateRestoreButton()
+  renderCases()
+  renderOverview()
+  if (['task-page','flag-page','chat-page'].includes(currentPage)) renderLists()
+  if (currentPage === 'detail-view') showPage('task-page')
+}
+
+async function clearAllWorkbenchData() {
+  if (launchBusy || restartBusy) {
+    $('#task-empty').textContent = '交付或重启正在处理中，请稍后再清空。'
+    return
+  }
+  if (liveState?.runner?.running) {
+    $('#task-empty').textContent = '请先停止当前 Param 运行，再清空赛题。'
+    return
+  }
+  if (!confirm('将删除本浏览器中的全部赛题、赛事分组、Flag 确认和题目附件，并清空 Param 工作区中的附件。此操作不可恢复，确定继续？')) return
+  clearLocalWorkbenchData()
+  showPage('task-page')
+  try {
+    const response = await fetch('/api/cases/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(15000)})
+    const data = await response.json().catch(()=>({}))
+    if (!response.ok) throw Error(data.error || 'HTTP '+response.status)
+    $('#task-empty').textContent = '所有赛题已清空，可以重新添加题目。'
+  } catch (error) {
+    $('#task-empty').textContent = '本地赛题已清空，但服务端清空失败：'+error.message
+  }
+}
+
+function selectCase(item, detail = "case-detail") {
+  if (chatBusy()) return
+  active = item
+  loadWriteupDraft()
+  showPage('detail-view')
+  localStorage.setItem('param.activeCase', item.id)
+  $('#edit-name').value = item.name
+  $('#retry-evidence-status').textContent = ''
+  showCaseAttachments(item)
+  $('#case-name').textContent = item.name
+  const contest = contestFor(item)
+  expandedContests.add(contest.id)
+  $('#guide').textContent = contest.name+'  /  '+item.name
+  showDetail(detail)
+  $('#events').replaceChildren()
+  $('#status').textContent = '活动记录 · 就绪'
+  input.value = ''
+  for (const id of fields) $('#'+id).value = item[id] ?? (id === 'direction' ? '待判断' : '')
+  reportList.value = item.report || ''
+  $('#dest').textContent = item.output ? '上次保存：'+item.output : '等待选择文件'
+  $('#messages').replaceChildren()
+  for (const message of item.history) show(message.role, message.content)
+  updateFlag()
+  renderCases()
+  renderCaseRun()
+  loadReport()
+  $('#feed').scrollTop = 0
+}
+
+function isRejected(item,flag) {
+  return Boolean(item?.rejectedFlags?.some(entry => entry.flag === flag?.trim()))
+}
+
+function renderRejectedFlags(item) {
+  const list = $('#rejected-flag-list')
+  const entries = item.rejectedFlags || []
+  list.replaceChildren()
+  $('#rejected-flags').hidden = !entries.length
+  for (const entry of entries) {
+    const row = document.createElement('li')
+    const restore = document.createElement('button')
+    restore.type = 'button'
+    restore.textContent = '恢复为待核对'
+    restore.onclick = () => {
+      item.rejectedFlags = item.rejectedFlags.filter(other => other.flag !== entry.flag)
+      persist()
+      updateFlag()
+      showCandidates()
+      renderOverview()
+    }
+    row.append(document.createTextNode(entry.flag+' · '+entry.source+' '),restore)
+    list.append(row)
+  }
+}
+
+function updateFlag() {
+  const value = active.flag?.trim()
+  const rejected = isRejected(active,value)
+  const approved = Boolean(value && !rejected && active.confirmed === value)
+  $('#confirm').disabled = !value || rejected || approved
+  $('#reject-flag').disabled = !value || rejected
+  renderRejectedFlags(active)
+  $('#save').disabled = !approved
+  $('#flag-state').textContent = approved ? '选手已确认 · 可导出' : rejected ? '已排除此值' : value ? '已选候选 · 待核对' : '等待发现'
+}
+
+function changeFlag(value) {
+  active.flag = $('#flag').value = value
+  active.confirmed = ''
+  persist()
+  updateFlag()
+}
+
+function extractCandidates(text, format) {
+  const prefix = String(format || '').match(/^\s*([a-z][\w-]{0,40})\s*\{/i)?.[1]
+  const prefixes = new Set(['flag', 'ctf'])
+  if (prefix) prefixes.add(prefix.toLowerCase())
+  const candidates = new Map()
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    for (const match of line.matchAll(/\b([a-z][\w-]*)\{([^{}\s]{1,200})\}/gi)) {
+      if ((prefixes.has(match[1].toLowerCase()) || /^(?:das)?ctf\d*$/i.test(match[1])) && !/^(?:…|\.\.\.|placeholder)$/i.test(match[2])) {
+        if (!candidates.has(match[0])) candidates.set(match[0], index + 1)
+      }
+    }
+  }
+  return candidates
+}
+
+function showCandidates() {
+  const list = $('#candidates')
+  list.replaceChildren()
+  const challenge = challengeFor(active)
+  const live = (challenge?.candidates || []).filter(entry => !isRejected(active,entry.flag))
+  const matches = extractCandidates(reportText, active.format || '')
+  for (const value of matches.keys()) if (isRejected(active,value)) matches.delete(value)
+  list.textContent = live.length || matches.size ? '实时记录与报告文本匹配 · 请核对原文' : candidateStatus(challenge)
+  for (const candidate of live) {
+    const button = document.createElement('button')
+    button.textContent = candidate.flag + ' · ' + (candidate.source || 'Param 实时')
+    button.onclick = () => changeFlag(candidate.flag)
+    list.append(button)
+  }
+  for (const [value, line] of matches) {
+    if (live.some(candidate => candidate.flag === value)) continue
+    const button = document.createElement('button')
+    button.textContent = value + ' · 报告第 ' + line + ' 行'
+    button.onclick = () => changeFlag(value)
+    list.append(button)
+  }
+}
+
+async function loadReport() {
+  const request = ++reportRequest
+  const name = reportFilename(reportList.value || active?.report)
+  reportText = ''
+  $('#open-report').disabled = true
+  $('#writeup-body').textContent = name ? '正在读取 Writeup…' : '请选择一份报告。'
+  if (!name) {
+    showCandidates()
+    return true
+  }
+  $('#candidates').textContent = '读取报告中…'
+  try {
+    const response = await fetch('/report?name='+encodeURIComponent(name))
+    if (!response.ok) throw Error()
+    const text = await response.json()
+    if (request !== reportRequest) return
+    reportText = text
+    renderWriteup(text)
+    $('#open-report').disabled = false
+    showCandidates()
+    return true
+  } catch {
+    if (request === reportRequest) $('#candidates').textContent = $('#writeup-body').textContent = '报告读取失败'
+    return false
+  }
+}
+
+
+for (const option of $('#direction').options) {
+  const label = document.createElement('label')
+  const radio = document.createElement('input')
+  const caption = document.createElement('span')
+  radio.type = 'radio'
+  radio.name = 'direction'
+  radio.value = option.value
+  radio.defaultChecked = option.value === '待判断'
+  caption.textContent = option.textContent
+  label.append(radio, caption)
+  $('#new-directions').append(label)
+}
+function openNewCase(contest) {
+  if (chatBusy()) return
+  draftContest = contest
+  $('#new-case-heading').textContent = contest.name+' / 添加题目'
+  $('#new-dialog').showModal()
+}
+$('#new-contest').onclick = () => $('#contest-dialog').showModal()
+$('#contest-cancel').onclick = () => $('#contest-dialog').close()
+$('#contest-form').onsubmit = event => {
+  event.preventDefault()
+  const form = event.currentTarget
+  const name = new FormData(form).get('name').trim()
+  if (!name) return
+  const contest = {id:crypto.randomUUID(),name}
+  contests.push(contest)
+  expandedContests.add(contest.id)
+  localStorage.setItem('param.contests.v1',JSON.stringify(contests))
+  form.reset()
+  $('#contest-dialog').close()
+  renderCases()
+  renderOverview()
+  if (!chatBusy()) openNewCase(contest)
+}
+$('#cancel-case').onclick = () => $('#new-dialog').close()
+async function accessAttachments(mode,operation) {
+  const database = await new Promise((resolve,reject) => {
+    const request = indexedDB.open('param-attachments',1)
+    request.onupgradeneeded = () => request.result.createObjectStore('files')
+    let blocked = false
+    request.onblocked = () => {
+      blocked = true
+      reject(Error('附件存储被另一个工作台页面占用。'))
+    }
+    request.onsuccess = () => {
+      if (blocked) request.result.close()
+      else resolve(request.result)
+    }
+    request.onerror = () => reject(request.error)
+  })
+  try {
+    return await new Promise((resolve,reject) => {
+      const transaction = database.transaction('files',mode)
+      const request = operation(transaction.objectStore('files'))
+      transaction.oncomplete = () => resolve(request.result)
+      transaction.onabort = () => reject(transaction.error || request.error)
+    })
+  } finally {
+    database.close()
+  }
+}
+
+/* ---------- 赛题附件：浏览器副本 + Param 工作区同步 ---------- */
+
+const attachmentSyncState = new Map()
+function attachmentMark(item,text) {
+  attachmentSyncState.set(item.id,text)
+  if (active === item) $('#case-attachment-status').textContent = text
+}
+async function storedAttachmentFiles(item) {
+  let timer
+  try {
+    const files = await Promise.race([
+      accessAttachments('readonly',store => store.get(item.id)),
+      new Promise((_,reject) => { timer = setTimeout(() => reject(Error('附件存储读取超时')),10000) })
+    ])
+    return Array.isArray(files) ? files : []
+  } catch { return [] } finally { clearTimeout(timer) }
+}
+async function writeStoredAttachmentFiles(item,files) {
+  await accessAttachments('readwrite',store => store.put(files,item.id))
+}
+async function fetchServerAttachments(item) {
+  const response = await fetch('/api/attachments?caseId='+encodeURIComponent(item.id),{signal:AbortSignal.timeout(8000)})
+  if (!response.ok) throw Error('HTTP '+response.status)
+  return (await response.json()).files || []
+}
+async function uploadAttachmentFile(item,name,file) {
+  const timeout = AbortSignal.timeout(60000)
+  try {
+    const response = await fetch('/api/attachments?caseId='+encodeURIComponent(item.id)+'&name='+encodeURIComponent(name),{
+      method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file,signal:timeout
+    })
+    const data = await response.json().catch(error => {
+      if (timeout.aborted) throw error
+      return {}
+    })
+    if (!response.ok) throw Error(data.error || 'HTTP '+response.status)
+    return data.name || name
+  } catch (error) {
+    if (timeout.aborted) throw Error('附件上传等待超过 60 秒')
+    throw error
+  }
+}
+function uniqueAttachmentName(name,taken) {
+  if (!taken.has(name)) return name
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0,dot) : name
+  const ext = dot > 0 ? name.slice(dot) : ''
+  let index = 2
+  while (taken.has(base+' ('+index+')'+ext)) index++
+  return base+' ('+index+')'+ext
+}
+/** 把浏览器里保存的附件补传到 Param 工作区；返回失败清单（空数组表示全部可用）。 */
+async function ensureAttachmentsUploaded(items) {
+  const problems = []
+  for (const item of items) {
+    const names = [...(item.attachments || [])]
+    if (!names.length) continue
+    const files = await storedAttachmentFiles(item)
+    let serverNames = new Set()
+    try { serverNames = new Set((await fetchServerAttachments(item)).map(entry => entry.name)) } catch {}
+    let changed = false
+    for (const [index,name] of names.entries()) {
+      const file = files[index]
+      if (!file) {
+        if (!serverNames.has(name)) problems.push(`${item.name} / ${name}（浏览器无本地副本，Param 端也没有）`)
+        continue
+      }
+      try {
+        const storedName = await uploadAttachmentFile(item,name,file)
+        if (storedName !== name) { names[index] = storedName; changed = true }
+        serverNames.add(storedName)
+      } catch (error) {
+        problems.push(`${item.name} / ${name}（${error.message}）`)
+      }
+    }
+    if (changed) { item.attachments = names; persist() }
+  }
+  return problems
+}
+async function syncCaseAttachmentFiles(item) {
+  attachmentMark(item,'正在同步附件到 Param…')
+  try {
+    const problems = await ensureAttachmentsUploaded([item])
+    if (problems.length) attachmentMark(item,'附件同步失败：'+problems.join('；'))
+    else attachmentMark(item,'附件已同步到 Param：'+(item.attachments || []).join('、'))
+  } catch (error) {
+    attachmentMark(item,'附件同步失败：'+error.message)
+  }
+  scheduleCaseSync()
+  if (active === item) showCaseAttachments(item)
+}
+async function removeCaseAttachment(item,index) {
+  const name = item.attachments?.[index]
+  if (!name) return
+  if (!confirm('移除附件「'+name+'」？Param 工作区中的同名文件也会删除。')) return
+  const files = await storedAttachmentFiles(item)
+  const nextFiles = Array.isArray(files) ? files.filter((_,position) => position !== index) : []
+  item.attachments = (item.attachments || []).filter((_,position) => position !== index)
+  persist()
+  scheduleCaseSync()
+  try { await writeStoredAttachmentFiles(item,nextFiles) } catch {}
+  try {
+    const response = await fetch('/api/attachments/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseId:item.id,name})})
+    if (!response.ok) throw Error()
+    attachmentMark(item,item.attachments.length ? '已移除附件：'+name : '暂无附件')
+  } catch {
+    attachmentMark(item,'已从浏览器移除，但 Param 端删除失败；该文件可能仍在服务器。')
+  }
+  if (active === item) showCaseAttachments(item)
+}
+
+function showCaseAttachments(item) {
+  const list = $('#case-attachments')
+  const status = $('#case-attachment-status')
+  list.replaceChildren()
+  const names = item.attachments || []
+  status.textContent = attachmentSyncState.get(item.id) || (names.length ? '正在核对 Param 端附件…' : '暂无附件')
+  for (const [index,name] of names.entries()) {
+    const row = document.createElement('li')
+    const download = document.createElement('button')
+    download.type = 'button'
+    download.textContent = name
+    download.title = '下载附件'
+    download.onclick = async () => {
+      try {
+        const files = await storedAttachmentFiles(item)
+        const file = files[index]
+        if (file) {
+          const url = URL.createObjectURL(file)
+          const link = document.createElement('a')
+          link.href = url
+          link.download = name
+          link.click()
+          setTimeout(() => URL.revokeObjectURL(url),1000)
+          return
+        }
+        const link = document.createElement('a')
+        link.href = '/api/attachments/file?caseId='+encodeURIComponent(item.id)+'&name='+encodeURIComponent(name)
+        link.download = name
+        link.click()
+      } catch {
+        if (active === item) status.textContent = '附件读取失败。'
+      }
+    }
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'attachment-remove'
+    remove.textContent = '移除'
+    remove.onclick = () => removeCaseAttachment(item,index)
+    row.append(download,remove)
+    list.append(row)
+  }
+  if (!names.length) return
+  fetchServerAttachments(item).then(serverFiles => {
+    if (active !== item) return
+    if (attachmentSyncState.has(item.id)) { status.textContent = attachmentSyncState.get(item.id); return }
+    const remote = new Set(serverFiles.map(file => file.name))
+    const synced = names.filter(name => remote.has(name)).length
+    status.textContent = synced === names.length
+      ? `已同步到 Param（${synced} 个）`
+      : synced
+        ? `已同步 ${synced}/${names.length} 个；其余在交付前会自动上传`
+        : '仅保存在浏览器；交付前会自动上传到 Param'
+  }).catch(() => {
+    if (active === item) status.textContent = '无法读取 Param 端附件列表（服务是否已启动？）'
+  })
+}
+
+$('#case-attachment-upload').onclick = () => $('#case-attachment-input').click()
+$('#case-attachment-input').onchange = async event => {
+  const item = active
+  const picked = [...event.target.files]
+  event.target.value = ''
+  if (!item || !picked.length) return
+  const files = await storedAttachmentFiles(item)
+  const nextFiles = [...files]
+  const names = [...(item.attachments || [])]
+  while (nextFiles.length < names.length) nextFiles.push(null)
+  const original = new Set(names)
+  const replaced = new Set()
+  for (const file of picked) {
+    if (original.has(file.name) && !replaced.has(file.name)) {
+      const index = names.indexOf(file.name)
+      nextFiles[index] = file
+      replaced.add(file.name)
+    } else {
+      const unique = uniqueAttachmentName(file.name,new Set(names))
+      names.push(unique)
+      nextFiles.push(file)
+    }
+  }
+  item.attachments = names
+  persist()
+  scheduleCaseSync()
+  try {
+    await writeStoredAttachmentFiles(item,nextFiles)
+  } catch {
+    attachmentMark(item,'本地附件保存失败。请检查浏览器可用空间后重试。')
+    return
+  }
+  showCaseAttachments(item)
+  await syncCaseAttachmentFiles(item)
+}
+
+let savingNewCase = false
+$('#new-dialog').addEventListener('cancel',event => {
+  if (savingNewCase) event.preventDefault()
+})
+$('#new-dialog').addEventListener('close',() => {
+  $('#new-attachments').value = ''
+  $('#new-attachment-status').textContent = ''
+})
+$('#new-form').onsubmit = async event => {
+  event.preventDefault()
+  const form = event.currentTarget
+  const data = new FormData(form)
+  const name = data.get('name').trim()
+  if (!name || chatBusy() || savingNewCase) return
+  const files = [...$('#new-attachments').files]
+  const item = {id:crypto.randomUUID(), name, contestId:draftContest.id, target:data.get('target').trim(), description:data.get('description'), direction:data.get('direction'), history:[]}
+  if (files.length) {
+    const taken = new Set()
+    item.attachments = files.map(file => {
+      const unique = uniqueAttachmentName(file.name,taken)
+      taken.add(unique)
+      return unique
+    })
+  }
+  savingNewCase = true
+  const controls = [...form.querySelectorAll('button,input,textarea')]
+  const enabled = controls.filter(control => !control.disabled)
+  enabled.forEach(control => control.disabled = true)
+  const status = $('#new-attachment-status')
+  let storedFiles = false
+  try {
+    if (files.length) {
+      status.textContent = '正在保存附件…'
+      await accessAttachments('readwrite',store => store.put(files,item.id))
+      storedFiles = true
+    }
+    cases.push(item)
+    try { persist() }
+    catch (error) {
+      cases.pop()
+      throw error
+    }
+  } catch {
+    if (storedFiles) await accessAttachments('readwrite',store => store.delete(item.id)).catch(()=>{})
+    status.textContent = '保存失败。请检查浏览器可用空间后重试。'
+    return
+  } finally {
+    savingNewCase = false
+    enabled.forEach(control => control.disabled = false)
+  }
+  scheduleCaseSync()
+  form.reset()
+  $('#new-dialog').close()
+  selectCase(item)
+  if (files.length) syncCaseAttachmentFiles(item)
+}
+
+for (const id of fields) {
+  $('#'+id).oninput = event => {
+    if (id === 'flag') return changeFlag(event.target.value)
+    active[id] = event.target.value
+    persist()
+    scheduleCaseSync()
+    if (id === 'format' && reportText) showCandidates()
+  }
+}
+reportList.onchange = () => {
+  active.report = reportList.value
+  persist()
+  loadReport()
+  pollReports()
+}
+$('#open-report').onclick = () => {
+  openReportDialog(reportList.value,reportText)
+}
+$('#close').onclick = () => $('#report-dialog').close()
+$('#reject-flag').onclick = () => {
+  const item = active
+  const value = item?.flag?.trim()
+  if (!value || isRejected(item,value)) return
+  const wasConfirmed = item.confirmed === value
+  const prior = evidenceFor(item).find(([flag]) => flag === value)
+  item.rejectedFlags = [...(item.rejectedFlags || []),{flag:value,source:prior?.[1] || '手动录入'}]
+  item.flagSource = ''
+  changeFlag('')
+  showCandidates()
+  renderOverview()
+  $('#retry-evidence-status').textContent = '已排除此值，可重新核对已有记录。'
+  if (!wasConfirmed) return
+  const challenge = challengeFor(item)
+  fetch('/api/flag',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    caseId:item.id,caseName:item.name,challengeId:challenge?.id ?? null,flag:value,confirmed:false
+  })}).then(response => {
+    if (!response.ok) throw Error()
+  }).catch(() => {
+    if (active === item) $('#retry-evidence-status').textContent = '已在浏览器排除，后端确认状态同步失败。'
+  })
+}
+$('#retry-evidence').onclick = async () => {
+  const item = active
+  if (!item) return
+  const button = $('#retry-evidence')
+  const status = $('#retry-evidence-status')
+  button.disabled = true
+  status.textContent = '正在重新读取已有记录…'
+  try {
+    const refreshed = await refreshLive(true)
+    if (active !== item) return
+    const reportRead = await loadReport()
+    if (active !== item) return
+    const count = evidenceFor(item).length
+    status.textContent = refreshed !== true ? '实时状态暂未刷新，请稍后重试。'
+      : count ? '已重新核对，有 '+count+' 个未排除的值可查看。'
+      : '已有记录中暂未找到其他可核对的值。'
+  } finally { button.disabled = false }
+}
+$('#confirm').onclick = () => {
+  if (isRejected(active,active.flag)) return
+  active.confirmed = active.flag.trim()
+  persist()
+  updateFlag()
+  const challenge = challengeFor(active)
+  fetch('/api/flag',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    caseId:active.id, caseName:active.name, challengeId:challenge?.id ?? null,
+    flag:active.confirmed, confirmed:true
+  })}).catch(()=>{})
+}
+$('#save').onclick = async () => {
+  const item = active
+  try {
+    const file = await showSaveFilePicker({id:'param-flags',suggestedName:'flag.txt'})
+    const stream = await file.createWritable()
+    await stream.write(item.confirmed+'\n')
+    await stream.close()
+    item.output = file.name
+    persist()
+    if (active === item) $('#dest').textContent = '已保存：'+file.name
+  } catch (error) {
+    if (active === item && error.name !== 'AbortError') $('#dest').textContent = '保存失败：'+error.message
+  }
+}
+
+function show(role, content) {
+  const message = document.createElement('div')
+  message.className = 'msg '+role
+  const heading = document.createElement('strong')
+  heading.textContent = role === 'user' ? '你' : 'Param'
+  message.append(heading,document.createTextNode(content))
+  $('#messages').append(message)
+}
+function log(text) {
+  $('#status').textContent = '活动记录 · '+text
+  const line = document.createElement('div')
+  line.textContent = new Date().toLocaleTimeString()+'　'+text
+  $('#events').append(line)
+}
+async function requestReview(item,question) {
+  const runtime = runtimeFor(item)
+  const context = {题名:item.name,题面:item.description,方向:item.direction,提示:item.hint,
+    工作台记录:runtime ? {状态:runtime.status,已完成:runtime.completed,总任务:runtime.total} : reportProgress(item)}
+  const turn = {role:'user',content:question}
+  const response = await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([
+    {role:'user',content:'请复核题面、方向及已有记录，区分现有证据和待人工确认事项。只评估登录状态记录，无访问能力。题目资料：'+JSON.stringify(context)},
+    ...item.history.map(({role,content}) => ({role,content})),turn
+  ])})
+  const data = await response.json()
+  if (!response.ok) throw Error(data.error)
+  item.history.push(turn,{role:'assistant',content:data.answer,totalTokens:data.totalTokens})
+  item.lastResult = '已收到回答'
+  persist()
+  return data.answer
+}
+function lockReview(item) {
+  pendingCase = item
+  $('#send').disabled = $('#review-send').disabled = Boolean(item)
+  $('#review-case').disabled = Boolean(item) || !cases.length
+}
+chatForm.onsubmit = async event => {
+  event.preventDefault()
+  const question = input.value.trim()
+  const item = active
+  if (!item || !question || chatBusy()) return
+  lockReview(item)
+  show('user',question)
+  input.value = ''
+  log('等待模型回答')
+  try {
+    show('assistant',await requestReview(item,question))
+    log('已收到回答')
+  } catch (error) {
+    item.lastResult = '请求失败，可重试'
+    persist()
+    log(error.message)
+    input.value = question
+  } finally {
+    lockReview(null)
+    renderOverview()
+    if (currentPage !== 'detail-view') renderLists()
+    if (currentPage === 'detail-view') $('#feed').scrollTop = $('#feed').scrollHeight
+  }
+}
+input.onkeydown = event => { if (event.ctrlKey && event.key === 'Enter') chatForm.requestSubmit() }
+$('#sample').onclick = event => { input.value = event.target.textContent; input.focus() }
+const stages = ['登记题面','拆分任务','整理发现','等待选手核对 Flag']
+$('#demo').onclick = async () => {
+  $('#demo').disabled = true
+  for (const phase of phases) delete phase.dataset.state
+  for (const [index,phase] of phases.entries()) {
+    phase.dataset.state = 'active'
+    $('#demo-state').textContent = '模拟进度 · '+stages[index]
+    await new Promise(resolve => setTimeout(resolve,650))
+    if (index < phases.length-1) phase.dataset.state = 'done'
+  }
+  $('#demo').disabled = false
+}
+
+const legacy = Object.fromEntries(fields.map(id => [id,localStorage.getItem('param.'+id)]))
+if (!cases.length && Object.values(legacy).some(Boolean)) {
+  cases.push({...legacy,id:crypto.randomUUID(),name:'原工作台草稿',history:[],
+    confirmed:localStorage.getItem('param.confirmedFlag'),output:localStorage.getItem('param.output')})
+  persist()
+}
+const initial = cases.find(item => item.id === localStorage.getItem('param.activeCase')) || cases[0]
+let pendingCase = null
+const formatNumber = new Intl.NumberFormat('zh-CN')
+function measuredTokens(item) {
+  return item.history.flatMap(message => Number.isSafeInteger(message.totalTokens) ? [message.totalTokens] : [])
+}
+function formatTokens(values) {
+  return values.length ? formatNumber.format(values.reduce((sum,value) => sum+value,0)) : '—'
+}
+const reviewPicker = $('#review-case')
+const reviewInput = $('#review-input')
+let reviewCasesKey = ''
+let renderedReviewKey = ''
+
+function renderOverviewReview() {
+  const key = JSON.stringify(cases.map(item => [item.id,item.name,contestFor(item).name]))
+  if (key !== reviewCasesKey) {
+    const preferred = reviewPicker.value || active?.id
+    reviewPicker.replaceChildren()
+    for (const item of cases) reviewPicker.add(new Option(contestFor(item).name+' / '+item.name,item.id))
+    if (cases.some(item => item.id === preferred)) reviewPicker.value = preferred
+    reviewCasesKey = key
+  }
+  const item = cases.find(entry => entry.id === reviewPicker.value)
+  $('#review-empty').hidden = Boolean(item)
+  $('#review-chat').hidden = !item
+  reviewPicker.disabled = !item || chatBusy()
+  const historyKey = JSON.stringify([item?.id,item?.history])
+  if (historyKey === renderedReviewKey) return
+  renderedReviewKey = historyKey
+  const thread = $('#review-thread')
+  thread.replaceChildren()
+  for (const entry of item?.history || []) {
+    const message = document.createElement('p')
+    message.className = 'msg'
+    const label = document.createElement('strong')
+    label.textContent = entry.role === 'user' ? '你' : '工作台助手'
+    message.append(label,document.createTextNode(entry.content))
+    thread.append(message)
+  }
+  if (item && !item.history.length) thread.textContent = '暂无对话记录。'
+  thread.scrollTop = thread.scrollHeight
+}
+reviewPicker.onchange = () => {
+  reviewInput.value = ''
+  $('#review-feedback').textContent = ''
+  renderOverviewReview()
+}
+for (const button of document.querySelectorAll('[data-review]')) {
+  button.onclick = () => { reviewInput.value = button.dataset.review; reviewInput.focus() }
+}
+$('#review-form').onsubmit = async event => {
+  event.preventDefault()
+  const item = cases.find(entry => entry.id === reviewPicker.value)
+  const question = reviewInput.value.trim()
+  if (!item || !question || chatBusy()) return
+  lockReview(item)
+  reviewInput.readOnly = true
+  const feedback = $('#review-feedback')
+  feedback.textContent = '等待工作台助手回复…'
+  try {
+    await requestReview(item,question)
+    reviewInput.value = ''
+    feedback.textContent = '已保存到本题会话'
+    if (active === item) {
+      $('#messages').replaceChildren()
+      for (const entry of item.history) show(entry.role,entry.content)
+    }
+  } catch (error) {
+    item.lastResult = '请求失败，可重试'
+    persist()
+    feedback.textContent = error.message
+  } finally {
+    reviewInput.readOnly = false
+    lockReview(null)
+    renderOverview()
+    if (currentPage === 'chat-page') renderLists()
+  }
+}
+
+function renderOverview() {
+  renderOverviewReview()
+  const groups = $('#contest-stats')
+  groups.replaceChildren()
+  for (const contest of contestGroups()) {
+    const items = cases.filter(item => contestFor(item).id === contest.id)
+    const confirmed = items.filter(item => flagSummary(item) === '选手已确认').length
+    const badge = document.createElement('span')
+    badge.textContent = contest.name+' · '+confirmed+'/'+items.length+' 题已确认'
+    groups.append(badge)
+  }
+  $('#case-total').textContent = ongoingContests().length
+  drawEvents()
+  $('#flag-total').textContent = cases.filter(item => item.confirmed && item.confirmed === item.flag?.trim()).length
+  $('#token-total').textContent = formatTokens(cases.flatMap(measuredTokens))
+  $('#active-total').textContent = pendingCase ? 1 : 0
+  $('#empty-overview').hidden = Boolean(cases.length)
+  const body = $('#overview-rows')
+  body.replaceChildren()
+  for (const item of cases) {
+    const row = document.createElement('tr')
+    const title = document.createElement('td')
+    const open = document.createElement('button')
+    open.textContent = item.name
+    open.title = contestFor(item).name
+    open.onclick = () => selectCase(item)
+    open.disabled = Boolean(pendingCase)
+    title.append(open)
+    row.append(title)
+    const status = item.confirmed && item.confirmed === item.flag?.trim() ? '选手已确认'
+      : item.flag?.trim() ? '候选待核对' : '等待发现'
+    const live = challengeFor(item)
+    const activity = pendingCase === item ? '等待模型回答'
+      : live ? `${statusLabel(challengeStatus(live))} · ${live.completed}/${live.total}`
+      : item.lastResult || (item.history.length ? '已有问答' : '尚未提问')
+    for (const text of [
+      item.direction || '待判断',
+      status,
+      activity,
+      formatTokens(measuredTokens(item)),
+      reportProgress(item)
+    ]) {
+      const cell = document.createElement('td')
+      cell.textContent = text
+      row.append(cell)
+    }
+    body.append(row)
+  }
+  renderFlagFeed()
+}
+let refreshingStatus = false
+async function refreshSystem() {
+  if (refreshingStatus || !['overview','system-page'].includes(currentPage)) return
+  refreshingStatus = true
+  let rows
+  try {
+    const response = await fetch('/status',{signal:AbortSignal.timeout(5000)})
+    if (!response.ok) throw Error()
+    const status = await response.json()
+    rows = [
+      '本地服务 · 在线',
+      'Param 编排 · '+(status.runner?.running ? '运行中 · '+status.runner.contestName : liveState?.runner?.stopped ? '已停止' : '空闲'),
+      'PostgreSQL 端口 · '+(status.databasePort ? '可连接' : '连接失败'),
+      'Kali 容器 · '+(status.kali === null ? '无法读取状态' : status.kali ? '运行中' : '已停止'),
+      '本地报告 · '+(status.reportCount === null ? '无法读取' : status.reportCount+' 份')
+    ]
+  } catch {
+    rows = ['本地状态接口 · 暂不可用']
+  } finally {
+    refreshingStatus = false
+  }
+  for (const id of ['system-items','system-page-items']) {
+    const list = $('#'+id)
+    list.replaceChildren()
+    for (const text of rows) {
+      const line = document.createElement('li')
+      line.textContent = text
+      list.append(line)
+    }
+  }
+}
+
+const pageTitles = {
+  'run-page':'运行控制台',
+  overview:'总览','task-page':'赛题','chat-page':'会话','flag-page':'Flag 发现',
+  'report-page':'报告','tools-page':'工具记录','system-page':'运行状态','api-page':'API 设置','detail-view':'赛题详情'
+}
+const detailIds = ['case-detail','case-chat','case-results']
+const reportReads = JSON.parse(localStorage.getItem('param.reportReads') || '[]')
+let currentPage = 'overview'
+
+function showDetail(id) {
+  detailIds.forEach(key => { $('#'+key).hidden = key !== id })
+  for (const button of document.querySelectorAll('[data-detail]')) {
+    button.setAttribute('aria-current',String(button.dataset.detail === id))
+  }
+  $('footer').hidden = id !== 'case-chat'
+  if (id === 'case-chat' && active) renderReview()
+}
+
+function showPage(id) {
+  currentPage = id
+  $('#ongoing-list').hidden = true
+  for (const key of Object.keys(pageTitles)) $('#'+key).hidden = key !== id
+  for (const button of document.querySelectorAll('[data-page]')) {
+    const selected = button.dataset.page === id || (id === 'detail-view' && button.dataset.page === 'task-page')
+    button.setAttribute('aria-current',selected ? 'page' : 'false')
+  }
+  $('#page-title').textContent = pageTitles[id]
+  $('footer').hidden = id !== 'detail-view' || $('#case-chat').hidden
+  $('#feed').scrollTop = 0
+  if (id === 'overview') renderOverview()
+  if (id === 'api-page') loadConnection()
+  if (id === 'overview' || id === 'system-page') refreshSystem()
+  if (['task-page','chat-page','flag-page','tools-page'].includes(id)) renderLists()
+  if (id === 'chat-page') refreshNativeSession()
+  if (id === 'run-page') {
+    renderRunPage()
+    refreshLive(true)
+    refreshRunLog()
+  }
+}
+function flagSummary(item) {
+  if (item.flag?.trim() && item.confirmed === item.flag.trim()) return '选手已确认'
+  return item.flag?.trim() ? '候选待核对' : '等待发现'
+}
+function appendRow(body, values, item, detail) {
+  const row = document.createElement('tr')
+  if (item) {
+    const cell = document.createElement('td')
+    const button = document.createElement('button')
+    button.textContent = item.name
+    button.disabled = Boolean(pendingCase)
+    button.onclick = () => selectCase(item,detail)
+    row.onclick = event => { if (!event.target.closest('button') && !pendingCase) selectCase(item,detail) }
+    row.classList.add('selectable')
+    cell.append(button)
+    row.append(cell)
+  }
+  for (const value of values) {
+    const cell = document.createElement('td')
+    if (value instanceof Node) cell.append(value)
+    else cell.textContent = value
+    row.append(cell)
+  }
+  body.append(row)
+}
+function renderLists() {
+  const search = $('#task-filter').value.trim().toLowerCase()
+  const filtered = cases.filter(item => (item.name+' '+(item.direction || '待判断')).toLowerCase().includes(search))
+  const tasks = $('#task-rows')
+  const chats = $('#chat-rows')
+  const flags = $('#flag-rows')
+  const tools = $('#tool-rows')
+  for (const body of [tasks,chats,flags,tools]) body.replaceChildren()
+  $('#estimate-help').hidden = !filtered.length
+  for (const item of filtered) appendRow(tasks,[
+    item.direction || '待判断',flagSummary(item),estimateCell(item),formatTokens(measuredTokens(item))
+  ],item)
+  for (const item of cases) {
+    appendRow(chats,[item.history.filter(message => message.role === 'assistant').length,
+      formatTokens(measuredTokens(item)),pendingCase === item ? '等待模型回答' : item.lastResult || '—'],item,'case-chat')
+
+  }
+  for (const entry of reportReads) appendRow(tools,[new Date(entry.time).toLocaleString('zh-CN'),'查看报告',entry.name,'成功'])
+  $('#task-empty').textContent = filtered.length ? '' : search ? '没有匹配的赛题。' : '暂无赛题。'
+  $('#chat-empty').hidden = $('#flag-empty').hidden = Boolean(cases.length)
+  $('#tools-empty').hidden = Boolean(reportReads.length)
+  renderFlagRows()
+}
+function openReportDialog(name,text) {
+  $('#report-dialog h2').textContent = name
+  $('#report-dialog pre').textContent = text
+  $('#report-dialog').showModal()
+  reportReads.unshift({name,time:Date.now()})
+  reportReads.splice(100)
+  localStorage.setItem('param.reportReads',JSON.stringify(reportReads))
+}
+function fillReportLibrary(names) {
+  const library = $('#report-library')
+  library.textContent = names.length ? '' : '暂无报告。'
+  for (const name of names) {
+    const button = document.createElement('button')
+    button.textContent = name
+    button.onclick = async () => {
+      button.disabled = true
+      try {
+        const response = await fetch('/report?name='+encodeURIComponent(name))
+        if (!response.ok) throw Error()
+        const text = await response.json()
+        if (currentPage === 'report-page' && !$('#report-dialog').open) openReportDialog(name,text)
+      } catch {
+        button.textContent = name+' · 读取失败，可重试'
+      } finally {
+        button.disabled = false
+      }
+    }
+    library.append(button)
+  }
+}
+for (const button of document.querySelectorAll('[data-page]')) button.onclick = () => showPage(button.dataset.page)
+for (const button of document.querySelectorAll('[data-detail]')) button.onclick = () => showDetail(button.dataset.detail)
+$('#task-filter').oninput = renderLists
+$('#task-create').onclick = () => {
+  const contest = active ? contestFor(active) : contests.at(-1)
+  if (contest) openNewCase(contest)
+  else $('#new-contest').click()
+}
+$('#task-wipe').onclick = clearAllWorkbenchData
+$('#overview-api').onclick = $('#tools-api').onclick = () => showPage('api-page')
+$('#check-now').onclick = refreshSystem
+$('#sidebar-toggle').onclick = () => {
+  const hidden = $('main').classList.toggle('sidebar-hidden')
+  $('#sidebar-toggle').setAttribute('aria-expanded',String(!hidden))
+}
+if (initial) active = initial
+renderCases()
+setInterval(refreshSystem,15000)
+
+const linkedSnapshots = new Map()
+const observedReportNames = new Set()
+const announced = new Set(JSON.parse(localStorage.getItem('param.flagAlerts.v1') || '[]'))
+const unreadFlagKey = 'param.unreadFlags.v1'
+const unreadFlags = JSON.parse(localStorage.getItem(unreadFlagKey) || '[]')
+let monitorReady = false
+let polling = false
+let reportRefreshQueued = false
+let libraryKey = null
+
+/* ---------- Param 实时状态：表单回传、交付运行、任务与 Flag 回显 ---------- */
+
+const normalizeName = value => String(value || '').replace(/\s+/g, '').toLowerCase()
+const statusLabels = {queued:'排队中',active:'执行中',completed:'已完成',skipped:'已跳过',failed:'失败',interrupted:'已中断',incomplete:'未完成'}
+const statusLabel = status => statusLabels[status] || status || '未开始'
+const statusClass = status => status === 'active' ? 'active' : status === 'completed' ? 'done' : (status === 'failed' || status === 'interrupted') ? 'fail' : ''
+function challengeStatus(challenge) {
+  if (!challenge) return '未开始'
+  const runner = liveState?.runner
+  if (!runner?.running) {
+    if (challenge.status === 'active') return runner?.stopped ? 'interrupted' : 'incomplete'
+    if (challenge.status === 'queued') return '未开始'
+  }
+  return challenge.status
+}
+function candidateStatus(challenge) {
+  const status = challengeStatus(challenge)
+  if (!['failed','interrupted','incomplete'].includes(status)) return '暂未匹配到候选值'
+  const reason = brief(challenge.reason)
+  return `暂无 Flag 候选。解答${statusLabel(status)}${reason ? `（${reason}）` : ''}。`
+}
+const brief = (value,max = 160) => {
+  const text = String(value || '').replace(/\s+/g,' ').trim()
+  return text.length > max ? text.slice(0,max)+'…' : text
+}
+const reportName = value => String(value || '').split(/[\\/]/).pop()
+
+function challengeFor(item) {
+  if (!item || !liveState) return null
+  const link = (liveState.links || []).find(entry => entry.caseId === item.id)
+  if (link) {
+    const challenge = (liveState.challenges || []).find(row => row.id === link.challengeId)
+    if (challenge) return challenge
+  }
+  const exact = (liveState.challenges || []).filter(row => row.name === item.name)
+  if (exact.length === 1) return exact[0]
+  if (cases.filter(other => other.name === item.name).length !== 1) return null
+  const fuzzy = (liveState.challenges || []).filter(row => normalizeName(row.name) === normalizeName(item.name))
+  return fuzzy.length === 1 ? fuzzy[0] : null
+}
+
+function toCasePayload(item) {
+  const contest = contestFor(item)
+  return {
+    id:item.id, name:item.name, contestId:item.contestId || '', contestName:contest?.name || '',
+    target:item.target || '', direction:item.direction || '', description:item.description || '',
+    format:item.format || '', hint:item.hint || '', attachments:item.attachments || []
+  }
+}
+
+let syncTimer = null
+function scheduleCaseSync() {
+  clearTimeout(syncTimer)
+  syncTimer = setTimeout(() => {
+    fetch('/api/cases/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cases:cases.map(toCasePayload)})}).catch(()=>{})
+  },400)
+}
+function syncAllCases() {
+  if (!cases.length) return
+  fetch('/api/cases/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cases:cases.map(toCasePayload)})}).catch(()=>{})
+}
+
+function setCaseFlag(item,value,source) {
+  if (!item || !value || isRejected(item,value)) return
+  item.flag = value
+  item.flagSource = source || 'Param 实时'
+  item.confirmed = ''
+  if (active === item) {
+    $('#flag').value = value
+    updateFlag()
+    if (!$('#case-results').hidden) showCandidates()
+  }
+  persist()
+}
+
+function reportFilename(value) {
+  return String(value || '').split(/[\\/]/).at(-1)
+}
+function autoLinkReport(item,challenge) {
+  const name = reportFilename(challenge?.report)
+  if (!name || (item.paramReport === name && item.report === name)) return
+  if (item.report && item.report !== item.paramReport && reportFilename(item.report) !== name) return
+  item.paramReport = name
+  item.report = name
+  persist()
+  if (active === item) {
+    if (![...reportList.options].some(option => option.value === name)) reportList.add(new Option(name,name))
+    reportList.value = name
+    loadReport()
+  }
+}
+
+const nativePicker = $('#native-session')
+let nativeLoading = false
+let nativeEventKey = ''
+function nativeSessionEvents(lines,id,format) {
+  const events = []
+  for (const line of lines) {
+    const event = line.match(/^(\d{2}:\d{2}:\d{2}) \[([^\]]+)\]\s+· (.+)$/)
+    if (!event || Number(event[2].match(/\bchallenge=(\d+)\b/)?.[1]) !== id) continue
+    const [,time,actor,body] = event
+    const tool = body.match(/^工具(调用|失败|成功|完成|返回|结果)[:：]\s*([\w.-]+)/)
+    const model = body.match(/^模型返回 \[([^\]]*)\]:\s*(.*)$/)
+    if (tool) events.push([time,actor,'工具'+tool[1],tool[2]])
+    if (model) {
+      const usage = model[1].match(/\btokens=(\d+→\d+)/)?.[1]
+      const flags = [...extractCandidates(model[2],format).keys()]
+      events.push([time,actor,'模型输出',[
+        usage && 'Token '+usage, flags.length ? 'Flag '+flags.join('、') : '输出正文为本地日志记录'
+      ].filter(Boolean).join(' · ')])
+    }
+  }
+  return events
+}
+async function refreshNativeSession() {
+  if (nativeLoading || currentPage !== 'chat-page') return
+  nativeLoading = true
+  const status = $('#native-status')
+  try {
+    const previous = nativePicker.value
+    const choices = [...(liveState?.challenges || [])].sort((a,b)=>Number(challengeStatus(b)==='active')-Number(challengeStatus(a)==='active'))
+    nativePicker.replaceChildren(...choices.map(row=>new Option(row.name+' · #'+row.id+' · '+row.status,String(row.id))))
+    if (choices.some(row=>String(row.id)===previous)) nativePicker.value = previous
+    const challenge = choices.find(row=>String(row.id)===nativePicker.value)
+    renderNativeChoices(choices)
+    $('#native-title').textContent = challenge?.name || '选择会话'
+    const rows = $('#native-events')
+    if (!challenge) {
+      rows.replaceChildren()
+      nativeEventKey = ''
+      status.textContent = '暂无 Param 赛题记录。'
+      return
+    }
+    const response = await fetch('/api/log',{signal:AbortSignal.timeout(5000)})
+    if (!response.ok) throw Error()
+    const {lines} = await response.json()
+    if (String(challenge.id) !== nativePicker.value || currentPage !== 'chat-page') return
+    const format = cases.find(item=>item.id===challenge.link?.caseId)?.format || ''
+    const events = nativeSessionEvents(lines || [],challenge.id,format)
+    const kind = $('#native-kind').value
+    const shown = events.filter(event => !kind || event[2].startsWith(kind))
+    const key = JSON.stringify([challenge.id,shown])
+    if (key !== nativeEventKey) {
+      const previousScroll = rows.scrollTop
+      const followLatest = rows.scrollHeight - rows.clientHeight - previousScroll < 12
+      const hadEvents = rows.childElementCount > 0
+      nativeEventKey = key
+      const fragment = document.createDocumentFragment()
+      for (const [time,actor,label,detail] of shown) {
+        const item = document.createElement('li')
+        const heading = document.createElement('strong')
+        heading.textContent = label
+        const stamp = document.createElement('small')
+        const clock = document.createElement('time')
+        clock.dateTime = time
+        clock.textContent = time
+        stamp.append(clock,document.createTextNode(' · '+actor))
+        const content = document.createElement('p')
+        content.textContent = detail
+        item.append(stamp,heading,content)
+        fragment.append(item)
+      }
+      rows.replaceChildren(fragment)
+      rows.scrollTop = hadEvents && followLatest ? rows.scrollHeight : previousScroll
+    }
+    status.textContent = shown.length ? '显示 '+shown.length+' 条事件。' : '暂无匹配的事件。'
+  } catch { status.textContent='运行日志暂不可用。' }
+  finally { nativeLoading = false }
+}
+let nativeChoiceKey = ''
+function renderNativeChoices(choices) {
+  const search = $('#native-filter').value.trim().toLowerCase()
+  const filtered = choices.filter(row => row.name.toLowerCase().includes(search))
+  const key = JSON.stringify([nativePicker.value,search,filtered.map(row=>[row.id,row.name,row.status])])
+  if (key === nativeChoiceKey) return
+  nativeChoiceKey = key
+  const list = $('#native-session-list')
+  list.replaceChildren()
+  for (const row of filtered) {
+    const button = document.createElement('button')
+    button.textContent = row.name + (challengeStatus(row) === 'active' ? ' · 运行中' : '')
+    button.setAttribute('aria-current',String(String(row.id) === nativePicker.value))
+    button.onclick = () => {
+      if (String(row.id) !== nativePicker.value) {
+        $('#native-events').replaceChildren()
+        nativeEventKey = ''
+      }
+      nativePicker.value = String(row.id)
+      renderNativeChoices(choices)
+      refreshNativeSession()
+    }
+    list.append(button)
+  }
+  if (!filtered.length) list.textContent = '暂无匹配的会话'
+}
+$('#native-filter').oninput = () => renderNativeChoices(liveState?.challenges || [])
+$('#native-kind').onchange = refreshNativeSession
+nativePicker.onchange = refreshNativeSession
+$('#native-refresh').onclick = refreshNativeSession
+setInterval(refreshNativeSession,5000)
+
+function includeRecordedFlags(state) {
+  for (const challenge of state.challenges || []) {
+    const linked = cases.find(item => item.id === challenge.link?.caseId)
+    const matching = cases.filter(item => item.name === challenge.name)
+    const format = (linked || (matching.length === 1 ? matching[0] : null))?.format || ''
+    const candidates = new Map((challenge.candidates || []).map(entry => [entry.flag,entry]))
+    const note = (text,source) => {
+      for (const flag of extractCandidates(text || '',format).keys()) {
+        if (!candidates.has(flag)) candidates.set(flag,{flag,source})
+      }
+    }
+    note(challenge.reason,'Param 结论')
+    for (const entry of challenge.evidence || []) note(entry.text,'Param '+(entry.kind === 'finding' ? '发现' : '事实'))
+    for (const task of challenge.tasks || []) {
+      note(task.finding,'Param 任务 #'+task.id+' 发现')
+      note(task.fact,'Param 任务 #'+task.id+' 事实')
+    }
+    challenge.candidates = [...candidates.values()]
+  }
+}
+async function refreshLive(force = false) {
+  if (liveBusy) return
+  liveBusy = true
+  try {
+    const response = await fetch('/api/state',{signal:AbortSignal.timeout(8000)})
+    if (!response.ok) throw Error()
+    const state = await response.json()
+    includeRecordedFlags(state)
+    const key = JSON.stringify({
+      runner:state.runner && [state.runner.id,state.runner.running,state.runner.stopping,state.runner.stopped,state.runner.exitCode,state.runner.finishedAt],
+      challenges:(state.challenges || []).map(challenge => [
+        challenge.id,challenge.status,challenge.reason,challenge.total,challenge.completed,challenge.report,
+        (challenge.candidates || []).map(candidate => candidate.flag),
+        (challenge.tasks || []).map(task => [task.id,task.complete,(task.fact || '').length,(task.finding || '').length]),
+        (challenge.evidence || []).length
+      ])
+    })
+    const changed = force || key !== liveKey
+    liveState = state
+    if (state.dbError && currentPage === 'run-page') $('#run-feedback').textContent = '数据库状态：'+state.dbError
+    applyLive(changed)
+    liveKey = key
+    return !state.dbError
+  } catch {
+    if (force) {
+      const feedback = $('#run-feedback')
+      if (feedback) feedback.textContent = '无法读取 Param 状态，请检查本地服务。'
+    }
+  } finally {
+    liveBusy = false
+  }
+}
+
+function collectLiveFlagAlerts(challenges,localCases,seen) {
+  const entries = []
+  for (const challenge of challenges) {
+    const linkedCases = localCases.filter(item => challengeFor(item)?.id === challenge.id)
+    const report = reportFilename(challenge.report)
+    for (const entry of challenge.candidates || []) {
+      if (linkedCases.some(item => isRejected(item,entry.flag))) continue
+      const key = JSON.stringify(['param-discovery',challenge.name,entry.flag])
+      const legacyKeys = linkedCases.flatMap(item => [
+        JSON.stringify(['live',item.id,challenge.id,entry.flag]),
+        JSON.stringify([item.id,report,entry.flag])
+      ])
+      if (seen.has(key) || legacyKeys.some(previous => seen.has(previous))) continue
+      seen.add(key)
+      entries.push({title:challenge.name,report:report || entry.source || 'Param 实时',flag:entry.flag,line:null})
+    }
+  }
+  return entries
+}
+
+function applyLive(changed) {
+  if (!liveState) return
+  runtimeRows = (liveState.challenges || []).map(challenge => ({
+    name:challenge.name, status:challenge.status, total:challenge.total, completed:challenge.completed
+  }))
+  if (changed) {
+    const pendingAlerts = collectLiveFlagAlerts(liveState.challenges || [],cases,announced)
+    notifyFlags(pendingAlerts)
+    for (const item of cases) {
+      const challenge = challengeFor(item)
+      if (!challenge) continue
+      autoLinkReport(item,challenge)
+      const candidate = (challenge.candidates || []).find(entry => !isRejected(item,entry.flag))
+      if (candidate && !item.flag?.trim() && item.paramAutoFlag !== candidate.flag) {
+        item.paramAutoFlag = candidate.flag
+        setCaseFlag(item,candidate.flag,candidate.source || 'Param 实时')
+      }
+    }
+    renderOverview()
+    if (currentPage === 'flag-page') renderFlagRows()
+    if (['task-page','chat-page'].includes(currentPage)) renderLists()
+    if (active && currentPage === 'detail-view') {
+      renderCaseRun()
+      showCandidates()
+    }
+  }
+  if (currentPage === 'run-page') renderRunPage()
+}
+
+function pendingContestCases(item) {
+  const contest = contestFor(item)
+  return cases.filter(entry => contestFor(entry).id === contest.id && flagSummary(entry) !== '选手已确认')
+}
+function renderCaseRun() {
+  const badge = $('#case-run-badge')
+  const status = $('#case-run-status')
+  const tasks = $('#case-run-tasks')
+  if (!badge || !active) return
+  const runner = liveState?.runner
+  const running = Boolean(runner?.running)
+  $('#case-stop').hidden = !running
+  $('#launch-case').disabled = running || launchBusy || restartBusy
+  const pendingCount = pendingContestCases(active).length
+  const contestButton = $('#launch-contest')
+  contestButton.disabled = running || launchBusy || restartBusy || pendingCount === 0
+  contestButton.textContent = pendingCount ? '▶ 交付本赛事全部待解赛题（'+pendingCount+'）' : '本赛事没有待解赛题'
+  const restartButton = $('#restart-param')
+  restartButton.disabled = launchBusy || restartBusy || pendingCount === 0
+  restartButton.textContent = pendingCount ? '⟳ 一键重启 Param（'+pendingCount+'）' : '⟳ 一键重启 Param（无待解赛题）'
+  badge.className = 'run-badge'
+  tasks.replaceChildren()
+  if (!liveState) {
+    badge.textContent = '未连接'
+    status.textContent = '正在连接 Param 状态接口…'
+    return
+  }
+  if (!runner) {
+    badge.textContent = '未启动'
+    status.textContent = '尚未交付。填写上方资料后，点击「交付本题给 Param」。'
+    return
+  }
+  const challenge = challengeFor(active)
+  if (!challenge) {
+    badge.textContent = running ? '等待发布' : '未关联'
+    if (running) badge.classList.add('active')
+    status.textContent = running && runner.stopping
+      ? '正在停止并生成中断报告…'
+      : running
+        ? `赛事「${runner.contestName}」正在运行，Manager 正在拆分赛题，或本题尚未发布。`
+        : runner.stopped
+          ? `上次运行「${runner.contestName}」已停止，本题未匹配到 Challenge。`
+          : `上次运行「${runner.contestName}」已结束，本题未匹配到 Challenge。`
+    return
+  }
+  badge.textContent = statusLabel(challengeStatus(challenge))
+  badge.classList.add(statusClass(challengeStatus(challenge)))
+  const bits = [`Challenge #${challenge.id}`,`${challenge.completed}/${challenge.total} 项任务`]
+  if (challenge.report) bits.push('报告：'+reportName(challenge.report))
+  if (challenge.reason) bits.push('结论：'+brief(challenge.reason,140))
+  status.textContent = bits.join(' · ')
+  if (challenge.candidates?.length) {
+    const line = document.createElement('p')
+    line.textContent = 'Flag 候选：'
+    for (const candidate of challenge.candidates) {
+      const button = document.createElement('button')
+      button.className = 'run-candidate'
+      button.textContent = candidate.flag
+      button.title = candidate.source || 'Param 实时'
+      button.onclick = () => { setCaseFlag(active,candidate.flag,candidate.source || 'Param 实时'); updateFlag() }
+      line.append(button)
+    }
+    tasks.append(line)
+  }
+  for (const task of (challenge.tasks || []).slice(-6)) {
+    const li = document.createElement('li')
+    li.className = task.complete ? 'done' : ''
+    li.textContent = (task.complete ? '✓ ' : '○ ') + task.task + (task.finding ? ' · ' + brief(task.finding,220) : '')
+    tasks.append(li)
+  }
+}
+
+function renderRunPage() {
+  const badge = $('#run-badge')
+  const meta = $('#run-meta')
+  const container = $('#run-challenges')
+  const empty = $('#run-empty')
+  const findings = $('#run-findings')
+  if (!badge || !container) return
+  if (!liveState) {
+    badge.className = 'run-badge'
+    badge.textContent = '未连接'
+    meta.textContent = '正在连接 Param 状态接口…'
+    container.replaceChildren()
+    empty.hidden = false
+    return
+  }
+  const runner = liveState.runner
+  badge.className = 'run-badge'
+  if (!runner) {
+    badge.textContent = '未启动'
+    meta.textContent = '尚未启动。请在赛题详情的「Param 实时运行」面板交付赛题。'
+  } else {
+    badge.textContent = runner.running ? (runner.stopping ? '正在停止' : '运行中') : runner.stopped ? '已停止' : '已结束'
+    badge.classList.add(runner.running ? 'active' : runner.stopped ? 'fail' : runner.exitCode === 0 ? 'done' : 'fail')
+    const started = runner.startedAt ? new Date(runner.startedAt).toLocaleString('zh-CN') : '—'
+    const interrupted = !runner.running && runner.stopped && runner.exitCode === 130
+    const parts = [
+      `赛事：${runner.contestName}`,
+      `赛题：${(runner.cases || []).length} 道`,
+      `开始：${started}`,
+      runner.running ? '正在执行' : interrupted ? '运行已中断（退出码 130）' : runner.stopped
+        ? `已停止（退出码 ${runner.exitCode ?? '—'}）` : `退出码：${runner.exitCode ?? '—'}`,
+      runner.running && runner.stopping ? '停止请求已发送' : ''
+    ].filter(Boolean)
+    meta.textContent = parts.join(' · ')
+    if (liveState.publication?.status) meta.textContent += ` · 发布状态：${liveState.publication.status}`
+  }
+  $('#run-stop').hidden = !runner?.running
+  container.replaceChildren()
+  const currentChallenges = runner?.running ? (liveState.challenges || []) : []
+  empty.hidden = Boolean(currentChallenges.length)
+  empty.textContent = liveState.dbError ? '无法读取数据库：'+liveState.dbError : runner?.running ? 'Manager 正在拆分赛题，Challenge 尚未发布。' : '当前没有运行中的赛题。'
+  if (!runner?.running) {
+    findings.textContent = '当前没有实时发现。已有结果可在「Flag 发现」或「报告」查看。'
+    return
+  }
+  const allCandidates = []
+  for (const challenge of currentChallenges) {
+    const card = document.createElement('div')
+    card.className = 'run-card'
+    const head = document.createElement('div')
+    head.className = 'run-card-head'
+    const title = document.createElement('h3')
+    title.textContent = challenge.name
+    const stateBadge = document.createElement('span')
+    stateBadge.className = 'run-badge ' + statusClass(challengeStatus(challenge))
+    stateBadge.textContent = statusLabel(challengeStatus(challenge))
+    head.append(title,stateBadge)
+    card.append(head)
+    const dl = document.createElement('dl')
+    dl.className = 'run-kv'
+    const row = (name,value) => {
+      const term = document.createElement('dt')
+      term.textContent = name
+      const detail = document.createElement('dd')
+      detail.textContent = value
+      dl.append(term,detail)
+    }
+    row('Challenge','#'+challenge.id)
+    row('任务',`${challenge.completed}/${challenge.total}`)
+    row('关联赛题',challenge.link?.caseName || '未自动匹配')
+    if (challenge.report) row('报告',reportName(challenge.report))
+    if (challenge.reason) row('结论',brief(challenge.reason,180))
+    card.append(dl)
+    if (challenge.candidates?.length) {
+      const line = document.createElement('p')
+      line.textContent = 'Flag 候选：'
+      for (const candidate of challenge.candidates) {
+        const button = document.createElement('button')
+        button.className = 'run-candidate'
+        button.textContent = candidate.flag
+        button.title = candidate.source || 'Param 实时'
+        button.onclick = async () => {
+          try { await navigator.clipboard.writeText(candidate.flag) } catch {}
+          const item = challenge.link ? cases.find(entry => entry.id === challenge.link.caseId) : null
+          if (item) { setCaseFlag(item,candidate.flag,candidate.source || 'Param 实时'); if (active === item) updateFlag() }
+        }
+        line.append(button)
+        allCandidates.push({challenge,candidate,button})
+      }
+      card.append(line)
+    }
+    const list = document.createElement('ul')
+    list.className = 'run-tasks'
+    for (const task of (challenge.tasks || []).slice(-10)) {
+      const li = document.createElement('li')
+      li.className = task.complete ? 'done' : ''
+      li.textContent = (task.complete ? '✓ ' : '○ ') + task.task + (task.finding ? ' · ' + brief(task.finding,220) : '')
+      list.append(li)
+    }
+    if (list.children.length) card.append(list)
+    if (challenge.evidence?.length) {
+      const details = document.createElement('details')
+      const summary = document.createElement('summary')
+      summary.textContent = '最近记录 · '+challenge.evidence.length+' 条'
+      const box = document.createElement('div')
+      box.className = 'run-evidence'
+      for (const entry of challenge.evidence.slice(-10)) {
+        const line = document.createElement('p')
+        const label = document.createElement('small')
+        label.textContent = entry.kind+' · '
+        const code = document.createElement('code')
+        code.textContent = entry.text
+        line.append(label,code)
+        box.append(line)
+      }
+      details.append(summary,box)
+      card.append(details)
+    }
+    container.append(card)
+  }
+  findings.replaceChildren()
+  if (!allCandidates.length) {
+    findings.textContent = currentChallenges.length === 1 ? candidateStatus(currentChallenges[0]) : '暂无 Flag 候选。请查看各题运行状态。'
+  }
+  else {
+    for (const {challenge,candidate} of allCandidates) {
+      const line = document.createElement('p')
+      const code = document.createElement('code')
+      code.textContent = candidate.flag
+      line.append(document.createTextNode(challenge.name+' · '),code,document.createTextNode(' · '+(candidate.source || 'Param 实时')))
+      findings.append(line)
+    }
+  }
+}
+
+async function refreshRunLog() {
+  if (currentPage !== 'run-page' && !$('#run-log-dialog').open) return
+  try {
+    const response = await fetch('/api/log',{signal:AbortSignal.timeout(5000)})
+    if (!response.ok) throw Error()
+    const data = await response.json()
+    const lines = data.lines || []
+    $('#run-log-preview').textContent = lines.slice(-60).join('\n') || '暂无日志。'
+    if ($('#run-log-dialog').open) $('#run-log-dialog pre').textContent = lines.join('\n') || '暂无日志。'
+  } catch {
+    $('#run-log-preview').textContent = '日志暂不可用。'
+  }
+}
+
+async function launchCases(items) {
+  if (launchBusy || restartBusy) {
+    const feedback = $('#launch-feedback')
+    if (feedback) feedback.textContent = '上一次交付或重启仍在处理中；若长时间无响应，请刷新页面后重试。'
+    return
+  }
+  if (!items.length) {
+    $('#launch-feedback').textContent = '没有可交付的赛题。'
+    return
+  }
+  const contest = contestFor(items[0])
+  const feedback = $('#launch-feedback')
+  launchBusy = true
+  feedback.classList.remove('launch-error')
+  feedback.textContent = '正在同步题目附件到 Param…'
+  renderCaseRun()
+  try {
+    const attachmentProblems = await ensureAttachmentsUploaded(items)
+    if (attachmentProblems.length) {
+      throw Error('题目附件未同步：'+attachmentProblems.join('；')+'。请在赛题资料中重新上传附件后再交付。')
+    }
+    feedback.textContent = '正在把赛题资料交给 Param…'
+    const response = await fetch('/api/launch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      contestName:contest?.name || '', cases:items.map(toCasePayload)
+    }),signal:AbortSignal.timeout(240000)})
+    const data = await response.json().catch(()=>({}))
+    if (!response.ok) throw Error(data.error || '交付失败')
+    const message = `已交付 ${items.length} 道赛题。Manager 正在拆分；Planner 与 Worker 随后开始执行。`
+    feedback.textContent = message
+    $('#run-feedback').textContent = message
+    showPage('run-page')
+    await refreshLive(true)
+  } catch (error) {
+    const message = '交付失败：'+(error?.name === 'TimeoutError' ? '请求超过 4 分钟未返回，请刷新页面后重试。' : error.message)
+    feedback.textContent = message
+    feedback.classList.add('launch-error')
+    feedback.scrollIntoView({block:'center',behavior:'smooth'})
+    const runFeedback = $('#run-feedback')
+    if (runFeedback) runFeedback.textContent = message
+  } finally {
+    launchBusy = false
+    if (active) renderCaseRun()
+  }
+}
+
+async function restartParam() {
+  if (launchBusy || restartBusy) {
+    const feedback = $('#launch-feedback')
+    if (feedback) feedback.textContent = '上一次交付或重启仍在处理中；若长时间无响应，请刷新页面后重试。'
+    return
+  }
+  if (!active) {
+    $('#launch-feedback').textContent = '请先在左侧选择一个赛题。'
+    return
+  }
+  const items = pendingContestCases(active)
+  if (!items.length) {
+    $('#launch-feedback').textContent = '本赛事没有待解赛题，无需重启。'
+    return
+  }
+  if (!confirm('将紧急暂停当前 Param 运行（如有），然后重新交付本赛事 '+items.length+' 道待解赛题。\n\n在途会话会被中止；15 秒内未退出将强制结束。继续？')) return
+  const contest = contestFor(active)
+  const feedback = $('#launch-feedback')
+  restartBusy = true
+  feedback.classList.remove('launch-error')
+  feedback.textContent = '正在同步题目附件…'
+  renderCaseRun()
+  try {
+    const attachmentProblems = await ensureAttachmentsUploaded(items)
+    if (attachmentProblems.length) {
+      throw Error('题目附件未同步：'+attachmentProblems.join('；')+'。请在赛题资料中重新上传附件后再重试。')
+    }
+    feedback.textContent = '正在紧急暂停并重启 Param…（最长约 20 秒）'
+    const response = await fetch('/api/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      contestName:contest?.name || '', cases:items.map(toCasePayload)
+    }),signal:AbortSignal.timeout(300000)})
+    const data = await response.json().catch(()=>({}))
+    if (!response.ok) throw Error(data.error || '重启失败')
+    const message = data.stopped
+      ? `已${data.forced ? '强制' : ''}暂停上一次运行，并重新交付 ${items.length} 道赛题。Param 正在重新拆分与规划。`
+      : `Param 当前未运行，已直接交付 ${items.length} 道赛题。`
+    feedback.textContent = message
+    $('#run-feedback').textContent = message
+    showPage('run-page')
+    await refreshLive(true)
+  } catch (error) {
+    const message = '重启失败：'+(error?.name === 'TimeoutError' ? '请求超过 5 分钟未返回，请刷新页面后重试。' : error.message)
+    feedback.textContent = message
+    feedback.classList.add('launch-error')
+    feedback.scrollIntoView({block:'center',behavior:'smooth'})
+    const runFeedback = $('#run-feedback')
+    if (runFeedback) runFeedback.textContent = message
+  } finally {
+    restartBusy = false
+    if (active) renderCaseRun()
+  }
+}
+
+async function stopRun() {
+  const feedback = $('#launch-feedback')
+  try {
+    const response = await fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(30000)})
+    const data = await response.json()
+    if (!response.ok) throw Error(data.error || '停止失败')
+    if (feedback) feedback.textContent = data.already ? '停止请求已发送，正在等待中断报告。' : '已请求停止：停止分发、中止在途会话并生成中断报告。'
+    await refreshLive(true)
+  } catch (error) {
+    if (feedback) feedback.textContent = '停止失败：'+error.message
+  }
+}
+
+$('#launch-case').onclick = () => { if (active) launchCases([active]) }
+$('#launch-contest').onclick = () => {
+  if (!active) return
+  const items = pendingContestCases(active)
+  if (items.length) launchCases(items)
+}
+$('#restart-param').onclick = restartParam
+$('#case-stop').onclick = stopRun
+$('#run-stop').onclick = stopRun
+$('#run-refresh').onclick = () => refreshLive(true)
+$('#run-log-open').onclick = () => { $('#run-log-dialog').showModal(); refreshRunLog() }
+$('#run-log-close').onclick = () => $('#run-log-dialog').close()
+$('#case-run-page').onclick = () => showPage('run-page')
+$('#run-go-cases').onclick = () => showPage('task-page')
+
+
+
+function readReportSummary(text, format) {
+  const lines = text.split(/\r?\n/)
+  const heading = lines[0]?.match(/^# Challenge #\d+ (.+) — (终态报告|阶段性中断报告)\s*$/)
+  const conclusionStart = lines.findIndex(line => /^## 2\. 结论/.test(line))
+  const factsStart = lines.findIndex(line => /^## 4\. Facts/.test(line))
+  const taskStart = lines.findIndex(line => /^## 5\. 任务明细/.test(line))
+  const structured = heading && conclusionStart >= 0 && factsStart > conclusionStart
+  const evidence = structured
+    ? '\n'.repeat(conclusionStart+1)+lines.slice(conclusionStart+1,factsStart).join('\n')
+    : ''
+  const tasks = taskStart < 0 ? [] : lines.slice(taskStart+1)
+    .map(line => line.match(/^\|\s*\d+\s*\|\s*(完成|未完成)\s*\|/)).filter(Boolean)
+  return {
+    title: heading?.[1].trim(), reportType: heading?.[2],
+    completed: tasks.filter(match => match[1] === '完成').length,
+    total: tasks.length, findingsLine: lines.findIndex(line => /^## 3\. Findings/.test(line))+1,
+    candidates: [...extractCandidates(evidence,format)]
+  }
+}
+
+function reportProgress(item) {
+  const live = challengeFor(item)
+  const snapshot = linkedSnapshots.get(item.id)
+  if (!item.report) return live ? `${statusLabel(challengeStatus(live))} · ${live.completed}/${live.total} 项任务` : '暂无报告'
+  if (!snapshot || snapshot.name !== item.report) return '等待读取'
+  const {reportType,completed,total} = snapshot.summary
+  return reportType ? reportType+' · '+completed+'/'+total+' 项完成' : '报告无任务统计'
+}
+
+function flagLine(entry) {
+  const line = document.createElement('p')
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'copy-flag'
+  button.textContent = entry.flag
+  button.title = '点击复制 Flag'
+  const feedback = document.createElement('small')
+  feedback.setAttribute('role','status')
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(entry.flag)
+      feedback.textContent = ' 已复制'
+    } catch {
+      feedback.textContent = ' 复制失败，请选中文字后手动复制'
+    }
+  }
+  const where = entry.line ? `${entry.report} 第 ${entry.line} 行` : (entry.report || 'Param 实时')
+  line.append(document.createTextNode(entry.title+' · '),button,feedback,document.createTextNode(' · '+where))
+  return line
+}
+$('#edit-name').onchange = event => {
+  const name = event.target.value.trim()
+  if (!name) { event.target.value = active.name; return }
+  active.name = name
+  persist()
+  scheduleCaseSync()
+  $('#case-name').textContent = name
+  $('#guide').textContent = contestFor(active).name+' / '+name
+  renderCases()
+}
+let runtimeRows = []
+let readingProgress = false
+async function refreshRuntime() {
+  if (readingProgress) return
+  readingProgress = true
+  const previous = JSON.stringify(runtimeRows)
+  try {
+    const response = await fetch('/task-progress',{signal:AbortSignal.timeout(4000)})
+    runtimeRows = response.ok ? await response.json() : []
+  } catch { runtimeRows = [] }
+  finally { readingProgress = false }
+  if (currentPage === 'flag-page') renderFlagRows()
+  if (currentPage === 'task-page' && previous !== JSON.stringify(runtimeRows)) renderLists()
+  if (currentPage === 'detail-view' && active && !$('#case-chat').hidden) renderReview()
+}
+function runtimeFor(item) {
+  const live = challengeFor(item)
+  if (live) return {name:live.name,status:challengeStatus(live),total:live.total,completed:live.completed}
+  if (cases.filter(other => other.name === item.name).length !== 1) return null
+  const matches = runtimeRows.filter(row => row.name === item.name)
+  return matches.length === 1 ? matches[0] : null
+}
+function renderReview() {
+  const progress = runtimeFor(active)
+  const fields = [
+    ['目标方向',active.direction || '待判断'],
+    ['主 Agent · 赛题登记',progress ? '已关联 Param 记录' : '暂无可关联的 Param 记录'],
+    ['Planner · 下发记录','当前数据源未提供下发明细'],
+    ['Worker · 任务汇总',progress ? progress.completed+' / '+progress.total+' 项完成' : reportProgress(active)]
+  ]
+  const list = $('#review-facts')
+  list.replaceChildren()
+  for (const [name,value] of fields) {
+    const term = document.createElement('dt')
+    term.textContent = name
+    const detail = document.createElement('dd')
+    detail.textContent = value
+    list.append(term,detail)
+  }
+}
+function flagCopyButton(flag) {
+  const button = document.createElement('button')
+  button.className = 'copy-flag'
+  button.textContent = flag
+  button.title = '点击复制 Flag'
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(flag)
+      $('#flag-copy-status').textContent = 'Flag 已复制'
+    } catch {
+      $('#flag-copy-status').textContent = '复制失败，请选中文字后手动复制'
+    }
+  }
+  return button
+}
+let feedOffset = 0
+function summaryFor(item) {
+  const entry = linkedSnapshots.get(item.id)
+  return entry?.name === item.report ? entry?.summary : null
+}
+function evidenceFor(item) {
+  const values = new Map()
+  if (item.confirmed && item.confirmed === item.flag?.trim()) values.set(item.confirmed,'选手确认')
+  for (const candidate of challengeFor(item)?.candidates || []) {
+    if (!values.has(candidate.flag)) values.set(candidate.flag,candidate.source || 'Param 实时')
+  }
+  const summary = summaryFor(item)
+  for (const [flag,line] of summary?.candidates || []) {
+    if (!values.has(flag)) values.set(flag,line < summary.findingsLine ? '报告结论' : '报告发现')
+  }
+  if (item.flag && !values.has(item.flag)) values.set(item.flag,'手动录入')
+  return [...values].filter(([value]) => !isRejected(item,value))
+}
+function progressBar(percent,label) {
+  const box = document.createElement('div')
+  box.className = 'progress-box'
+  const track = document.createElement('progress')
+  track.max = 100
+  track.value = percent ?? 0
+  track.setAttribute('aria-label',label)
+  box.append(track,document.createTextNode(label))
+  return box
+}
+function ongoingContests() {
+  return contestGroups().filter(group => {
+    const items = cases.filter(item => contestFor(item).id === group.id)
+    return !items.length || items.some(item => flagSummary(item) !== '选手已确认')
+  })
+}
+function drawEvents() {
+  const chart = $('#event-chart')
+  chart.replaceChildren()
+  for (const group of contestGroups()) {
+    const items = cases.filter(item => contestFor(item).id === group.id)
+    const done = items.filter(item => flagSummary(item) === '选手已确认').length
+    const percent = items.length ? Math.round(done*100/items.length) : 0
+    const row = document.createElement('div')
+    row.className = 'chart-row'
+    row.append(document.createTextNode(group.name),progressBar(percent,percent+'% · '+done+'/'+items.length+' 题'))
+    chart.append(row)
+  }
+  if (!chart.children.length) chart.textContent = '暂无赛事'
+}
+function automaticEstimate(item) {
+  if (flagSummary(item) === '选手已确认') return {value:100,reason:'Flag 已确认'}
+  if (evidenceFor(item).length) return {value:85,reason:'已有 Flag 值，待复核'}
+  const runtime = runtimeFor(item)
+  const report = summaryFor(item)
+  const counts = runtime?.total ? runtime : report
+  if (counts?.total) {
+    const share = Math.min(1,Math.max(0,counts.completed/counts.total))
+    return {value:Math.round(10+50*share),reason:counts.completed+'/'+counts.total+' 项任务已完成'}
+  }
+  if (runtime?.status === 'active') return {value:10,reason:'已有运行记录，等待任务明细'}
+  return {value:0,reason:'暂无进展记录'}
+}
+
+function estimateCell(item) {
+  const automatic = automaticEstimate(item)
+  if (automatic.value === 100) return progressBar(100,'完成')
+  const estimate = item.progressEstimate || automatic
+  const button = document.createElement('button')
+  button.className = 'estimate-cell'
+  button.title = '调整进度 · '+estimate.reason
+  const reason = document.createElement('small')
+  reason.textContent = estimate.reason
+  button.append(progressBar(estimate.value,'约 '+estimate.value+'%'),reason)
+  button.onclick = () => editEstimate(item)
+  return button
+}
+
+let estimateItem = null
+function editEstimate(item) {
+  const automatic = automaticEstimate(item)
+  estimateItem = item
+  $('#estimate-title').textContent = item.name+' · 预估进度'
+  $('#estimate-auto').textContent = '自动参考 '+automatic.value+'% · '+automatic.reason
+  $('#estimate-slider').value = item.progressEstimate?.value ?? automatic.value
+  $('#estimate-note').value = item.progressEstimate?.reason || ''
+  $('#estimate-value').textContent = $('#estimate-slider').value+'%'
+  $('#estimate-dialog').showModal()
+}
+
+$('#estimate-slider').oninput = event => {
+  $('#estimate-value').textContent = event.target.value+'%'
+}
+$('#estimate-form').onsubmit = event => {
+  event.preventDefault()
+  const reason = $('#estimate-note').value.trim()
+  if (!reason || !estimateItem) {
+    $('#estimate-note').focus()
+    return
+  }
+  estimateItem.progressEstimate = {value:Number($('#estimate-slider').value),reason}
+  persist()
+  $('#estimate-dialog').close()
+  renderLists()
+}
+$('#estimate-reset').onclick = () => {
+  if (!estimateItem) return
+  delete estimateItem.progressEstimate
+  persist()
+  $('#estimate-dialog').close()
+  renderLists()
+}
+$('#estimate-cancel').onclick = () => $('#estimate-dialog').close()
+
+function flagEntries() {
+  const linkedIds = new Set()
+  const entries = cases.map(item => {
+    const challenge = challengeFor(item)
+    if (challenge) linkedIds.add(challenge.id)
+    return {item,name:item.name,group:contestFor(item).name,runtime:runtimeFor(item),values:evidenceFor(item)}
+  })
+  for (const challenge of liveState?.challenges || []) {
+    if (linkedIds.has(challenge.id) || !challenge.candidates?.length) continue
+    entries.push({item:null,name:challenge.name,group:'Param',runtime:{...challenge,status:challengeStatus(challenge)},
+      values:challenge.candidates.map(candidate => [candidate.flag,candidate.source || 'Param 实时'])})
+  }
+  return entries
+}
+
+function renderFlagRows() {
+  const rows = $('#flag-rows')
+  rows.replaceChildren()
+  const query = $('#flag-search').value.trim().toLowerCase()
+  const scope = $('#flag-scope').value
+  const ranked = flagEntries()
+  const rank = entry => entry.values[0]?.[1] === '选手确认' ? 2 : Number(Boolean(entry.values.length))
+  ranked.sort((a,b) => rank(b)-rank(a))
+  for (const {item,name,group,runtime,values} of ranked) {
+    const text = [name,group,...values.map(pair=>pair[0])].join(' ').toLowerCase()
+    if (!text.includes(query) || (scope === 'running' && runtime?.status !== 'active') || (scope === 'found' && !values.length) || (scope === 'waiting' && values.length)) continue
+    const primary = values[0]
+    const flags = document.createElement('div')
+    if (primary) flags.append(flagCopyButton(primary[0]))
+    else flags.textContent = '—'
+    if (values.length > 1) {
+      const drawer = document.createElement('details')
+      const title = document.createElement('summary')
+      title.textContent = '其他可能值 · '+(values.length-1)
+      drawer.append(title)
+      for (const [flag,source] of values.slice(1)) {
+        const line = document.createElement('p')
+        line.append(flagCopyButton(flag),document.createTextNode(' · '+source))
+        drawer.append(line)
+      }
+      flags.append(drawer)
+    }
+    const summary = runtime || (item && summaryFor(item))
+    const done = primary?.[1] === '选手确认'
+    const percent = done ? 100 : summary?.total ? Math.round(100*summary.completed/summary.total) : null
+    const cells = [flags,primary?.[1] || (runtime?.status === 'active' ? '题目进行中' : '等待发现'),
+      progressBar(percent,done ? '完成' : percent === null ? '暂无进度' : percent+'%')]
+    if (item) appendRow(rows,cells,item,'case-results')
+    else appendRow(rows,[name,...cells])
+  }
+  $('#flag-empty').hidden = Boolean(rows.children.length)
+  $('#flag-empty').textContent = scope === 'running' ? '暂无可关联的进行中赛题。' : '没有匹配的赛题。'
+}
+function renderFlagFeed() {
+  const feed = $('#live-flags')
+  const entries = flagEntries().flatMap(({name,group,values}) => values.map(([flag]) => ({name,group,flag})))
+  feed.replaceChildren()
+  for (let index=0;index<Math.min(3,entries.length);index++) {
+    const {name,group,flag} = entries[(feedOffset+index)%entries.length]
+    const button = document.createElement('button')
+    const labels = document.createElement('span')
+    labels.className = 'flag-feed-labels'
+    const contest = document.createElement('span')
+    contest.className = 'flag-feed-group'
+    contest.textContent = group
+    const title = document.createElement('strong')
+    title.className = 'flag-feed-name'
+    title.textContent = name
+    const value = document.createElement('code')
+    value.className = 'flag-feed-value'
+    value.textContent = flag
+    labels.append(contest,title)
+    button.append(labels,value)
+    button.onclick = () => openFlags(flag)
+    feed.append(button)
+  }
+  if (!entries.length) feed.textContent = '暂无 Flag'
+  return entries.length
+}
+function openFlags(query) {
+  $('#flag-search').value = query
+  $('#flag-scope').value = 'all'
+  showPage('flag-page')
+}
+$('#flag-search').oninput = $('#flag-scope').onchange = renderFlagRows
+$('#all-flags').onclick = () => openFlags('')
+setInterval(() => {
+  if (currentPage === 'overview' && !$('#live-flags').matches(':hover,:focus-within') && $('#live-flags').children.length === 3) {
+    feedOffset += 3
+    renderFlagFeed()
+  }
+},5000)
+$('#ongoing-link').onclick = () => {
+  showPage('task-page')
+  const list = $('#ongoing-list')
+  list.hidden = false
+  list.replaceChildren()
+  for (const group of ongoingContests()) {
+    const row = document.createElement('details')
+    const name = document.createElement('summary')
+    name.textContent = group.name
+    row.append(name)
+    for (const item of cases.filter(item=>contestFor(item).id===group.id)) {
+      const button = document.createElement('button')
+      button.textContent = item.name
+      button.onclick = () => selectCase(item)
+      row.append(button)
+    }
+    list.append(row)
+  }
+  if (!list.children.length) list.textContent = '暂无正在进行的赛事'
+}
+function renderUnreadFlags() {
+  const latest = unreadFlags.at(-1)
+  const status = $('#flag-unread')
+  $('#flag-feed-panel').dataset.unread = String(Boolean(latest))
+  status.hidden = $('#flag-review-alerts').hidden = !latest
+  const text = latest ? '新发现 '+unreadFlags.length+' 条 · '+latest.title+'\n'+latest.flag : ''
+  if (status.textContent !== text) status.textContent = text
+  document.title = latest ? '('+unreadFlags.length+') 新 Flag · Param' : 'Param · 分析工作台'
+}
+function showPendingAlert() {
+  if (!unreadFlags.length || document.querySelector('dialog[open]')) return
+  const body = $('#flag-alert-items')
+  body.replaceChildren(...unreadFlags.map(flagLine))
+  $('#flag-alert').showModal()
+}
+function notifyFlags(entries) {
+  if (!entries.length) return
+  unreadFlags.push(...entries)
+  localStorage.setItem(unreadFlagKey,JSON.stringify(unreadFlags))
+  localStorage.setItem('param.flagAlerts.v1',JSON.stringify([...announced]))
+  renderUnreadFlags()
+  const dialog = $('#flag-alert')
+  if (dialog.open) $('#flag-alert-items').append(...entries.map(flagLine))
+  else showPendingAlert()
+}
+$('#flag-review-alerts').onclick = showPendingAlert
+$('#ack-flags').onclick = () => {
+  unreadFlags.length = 0
+  localStorage.removeItem(unreadFlagKey)
+  renderUnreadFlags()
+  $('#flag-alert').close()
+}
+renderUnreadFlags()
+for (const id of ['contest-dialog','new-dialog','report-dialog','organize-dialog','estimate-dialog']) $('#'+id).addEventListener('close',showPendingAlert)
+
+async function fetchReportText(name) {
+  const response = await fetch('/report?name='+encodeURIComponent(name),{signal:AbortSignal.timeout(6000)})
+  if (!response.ok) throw Error()
+  return response.json()
+}
+function refreshLibrary(names) {
+  const key = JSON.stringify(names)
+  if (key === libraryKey) return
+  libraryKey = key
+  fillReportLibrary(names)
+  reportList.length = 1
+  for (const name of names) reportList.add(new Option(name,name))
+  reportList.value = active?.report || ''
+}
+async function pollReports() {
+  if (polling) { reportRefreshQueued = true; return }
+  polling = true
+  try {
+    const response = await fetch('/reports',{signal:AbortSignal.timeout(6000)})
+    if (!response.ok) throw Error()
+    const names = await response.json()
+    refreshLibrary(names)
+    const known = new Set(names)
+    const pendingAlerts = []
+    const cached = new Map()
+    const read = name => {
+      if (!cached.has(name)) cached.set(name,fetchReportText(name).catch(()=>null))
+      return cached.get(name)
+    }
+    for (const name of names) {
+      if (observedReportNames.has(name)) continue
+      if (monitorReady && name.endsWith('.md') && cases.length) {
+        const text = await read(name)
+        if (text === null) continue
+        const summary = readReportSummary(text,'')
+        const matches = cases.filter(item => item.name.trim() === summary.title)
+        if (matches.length === 1) {
+          matches[0].report = name
+          persist()
+          if (active === matches[0]) {
+            reportList.value = name
+            loadReport()
+          }
+        }
+      }
+      observedReportNames.add(name)
+    }
+    const snapshots = await Promise.all(cases.map(async item => {
+      const name = item.report
+      if (!known.has(name)) return null
+      const text = await read(name)
+      if (text === null || item.report !== name) return null
+      return {item,name,summary:readReportSummary(text,item.format || '')}
+    }))
+    for (const item of cases) if (!known.has(item.report)) linkedSnapshots.delete(item.id)
+    for (const snapshot of snapshots) {
+      if (!snapshot) continue
+      const {item,name,summary} = snapshot
+      linkedSnapshots.set(item.id,snapshot)
+      for (const [flag,line] of summary.candidates) {
+        if (isRejected(item,flag)) continue
+        const key = JSON.stringify([item.id,name,flag])
+        const liveDiscovery = JSON.stringify(['param-discovery',item.name,flag])
+        if (announced.has(key) || announced.has(liveDiscovery)) continue
+        announced.add(key)
+        pendingAlerts.push({title:item.name,report:name,flag,line})
+      }
+    }
+    monitorReady = true
+    renderOverview()
+    if (currentPage === 'flag-page') renderFlagRows()
+    if (currentPage === 'task-page') renderLists()
+    notifyFlags(pendingAlerts)
+  } catch {
+    if (libraryKey === null) $('#report-library').textContent = '报告目录暂不可用'
+  } finally {
+    polling = false
+    if (reportRefreshQueued) { reportRefreshQueued = false; pollReports() }
+  }
+}
+function buildWriteup(item) {
+  const run = challengeFor(item)
+  const report = item.report || run?.report || ''
+  const flags = evidenceFor(item)
+  const clean = value => String(value || '').replace(/[\r\n]+/g,' ').trim()
+  const lines = ['# '+clean(item.name),'','## 解题步骤','']
+  if (run?.tasks?.length) {
+    run.tasks.forEach((task,index) => {
+      const outcome = task.complete ? '已完成' : '待完成'
+      const evidence = task.finding ? '已有发现记录，可回查该任务的证据。'
+        : task.fact ? '已有事实记录，可回查该任务的证据。' : '暂无可用证据。'
+      lines.push((index+1)+'. 任务 #'+task.id+'（'+outcome+'）。'+evidence)
+    })
+    if (run.total > run.tasks.length) lines.push('', '当前只展示接口返回的 '+run.tasks.length+' 项任务。')
+  } else {
+    lines.push(report ? '已有运行报告，请从原报告回查具体步骤。' : '暂无可用运行记录，步骤待补。')
+  }
+  lines.push('','## Flag','')
+  for (const [flag,source] of flags) lines.push('- '+flag+'（'+clean(source)+'）')
+  if (!flags.length) lines.push('暂无 Flag 记录。')
+  lines.push('','## 记录来源','',
+    run ? '- Param 赛题 #'+run.id : '- 暂无关联的 Param 运行',
+    report ? '- 报告 '+clean(report) : '- 暂无关联报告','')
+  return lines.join('\n')
+}
+function loadWriteupDraft() {
+  const draft = active?.writeupDraft || ''
+  $('#writeup-draft').hidden = !draft
+  $('#writeup-draft').open = Boolean(draft)
+  $('#writeup-markdown').value = draft
+}
+$('#generate-writeup').onclick = () => {
+  if (!active) return
+  if (active.writeupDraft && !window.confirm('重新生成并替换本题的现有草稿？')) return
+  active.writeupDraft = buildWriteup(active)
+  persist()
+  loadWriteupDraft()
+}
+$('#writeup-markdown').oninput = event => {
+  if (!active) return
+  active.writeupDraft = event.target.value
+  persist()
+}
+$('#download-writeup').onclick = () => {
+  const markdown = $('#writeup-markdown').value
+  if (!markdown.trim()) return
+  const address = URL.createObjectURL(new Blob([markdown],{type:'text/markdown;charset=utf-8'}))
+  const link = document.createElement('a')
+  link.href = address
+  link.download = (active?.name || 'writeup').replace(/[<>:"/\\|?*]/g,'_')+'.md'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(address),1000)
+}
+
+function renderWriteup(text) {
+  const view = $('#writeup-body')
+  view.replaceChildren()
+  for (const block of text.trim().split(/\r?\n\s*\r?\n/)) {
+    const heading = block.match(/^(#{1,6}) (.+)$/)
+    const tag = heading ? (heading[1].length < 3 ? 'h3' : 'h4')
+      : block.startsWith('|') || block.startsWith('```') ? 'pre' : 'p'
+    const element = document.createElement(tag)
+    element.textContent = heading ? heading[2] : block
+    view.append(element)
+  }
+}
+const apiForm = $('#api-form')
+async function loadConnection() {
+  try {
+    const response = await fetch('/connection')
+    if (!response.ok) throw Error()
+    displayConnection(await response.json())
+  } catch { $('#api-feedback').textContent = '无法读取 API 配置。' }
+}
+function displayConnection(config) {
+  apiForm.elements.baseURL.value = config.baseURL || ''
+  apiForm.elements.model.value = config.model || ''
+  apiForm.elements.apiKey.value = ''
+  const roles = $('#api-roles')
+  roles.replaceChildren()
+  const labels = {manager:'Manager · 主 Agent',planner:'Planner · 规划',worker:'Worker · 子 Agent',compactor:'Compactor · 压缩'}
+  for (const role of config.roles || []) appendRow(roles,[
+    labels[role.role], (role.origin || '—')+(role.endpointOverride ? ' · 独立' : ' · 全局'),
+    (role.model || '—')+(role.modelOverride ? ' · 独立' : ' · 全局'),
+    role.keyOverride ? '角色独立密钥' : '继承全局'
+  ])
+  $('#api-source').textContent = config.override ? '工作台临时配置 · 服务重启后恢复' : '当前使用 Param 的 .env 配置'
+}
+async function changeConnection(data) {
+  const feedback = $('#api-feedback')
+  feedback.textContent = '正在应用…'
+  try {
+    const response = await fetch('/connection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    const result = await response.json()
+    if (!response.ok) throw Error(result.error)
+    displayConnection(result)
+    feedback.textContent = '配置已应用到后续对话。'
+  } catch (error) { feedback.textContent = error.message }
+}
+apiForm.onsubmit = event => {
+  event.preventDefault()
+  changeConnection(Object.fromEntries(new FormData(apiForm)))
+}
+$('#api-reset').onclick = () => changeConnection({reset:true})
+showPage('overview')
+showPendingAlert()
+syncAllCases()
+refreshRuntime()
+setInterval(refreshRuntime,10000)
+refreshLive()
+setInterval(refreshLive,2000)
+setInterval(() => { if (currentPage === 'run-page' || $('#run-log-dialog').open) refreshRunLog() },3000)
+pollReports()
+const reportEvents = new EventSource('/reports/events')
+reportEvents.addEventListener('reports',pollReports)
+const liveEvents = new EventSource('/api/events')
+liveEvents.addEventListener('state',() => refreshLive())
+liveEvents.addEventListener('log',() => { if (currentPage === 'run-page' || $('#run-log-dialog').open) refreshRunLog() })
+liveEvents.addEventListener('clear',() => {
+  clearLocalWorkbenchData()
+  showPage('task-page')
+  $('#task-empty').textContent = '所有赛题已被清空。'
+})
+</script></html>
